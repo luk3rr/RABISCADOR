@@ -1,13 +1,13 @@
 # AI-DLC State — firefox-extension
 
 - Intent: 261211-firefox-extension
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Profile: mvp   Depth: Standard   Tests: Standard
 - Project type: greenfield (referência: `base.js`, userscript original)   Repos: RABISCADOR
 - Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=autonomous (checkpoints waived from UNIT-2; commits still ask) iteration=unit-major
 - Verification command: `make check && make package && make test-firefox` (approved 2026-12-11)
 - Language: chat=pt-BR files=pt-BR
-- Current: phase=construction stage=3.5 UNIT-9   Updated: 2026-12-11
+- Current: phase=construction stage=3.7 done   Updated: 2026-12-11
 
 ## Route
 Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] needs redo
@@ -41,7 +41,7 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 | UNIT-6 Screenshot | UNIT-3, UNIT-4 | done | auto (autonomy) |
 | UNIT-7 Persistence and options | UNIT-2, UNIT-4 | done | auto (autonomy) |
 | UNIT-8 Integration tests | UNIT-5, UNIT-6, UNIT-7 | done | no |
-| UNIT-9 Packaging, docs and release | UNIT-8 | pending | no |
+| UNIT-9 Packaging, docs and release | UNIT-8 | done | no |
 
 ## Open assumptions
 
