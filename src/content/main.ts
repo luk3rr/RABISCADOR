@@ -1,0 +1,22 @@
+/*
+ * Filename: src/content/main.ts
+ * Created on: December 11, 2026
+ * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+ */
+
+import { isToggleMessage, type ToggleResponse } from '../shared/messages';
+import { Overlay } from './overlay';
+
+declare global {
+  var __rabiscador: Overlay | undefined;
+}
+
+// The content script can be injected more than once; only the first run sets itself up.
+if (globalThis.__rabiscador === undefined) {
+  const overlay = new Overlay(document);
+  globalThis.__rabiscador = overlay;
+  browser.runtime.onMessage.addListener((message: unknown): Promise<ToggleResponse> | undefined => {
+    if (!isToggleMessage(message)) return undefined;
+    return Promise.resolve({ active: overlay.toggle() });
+  });
+}

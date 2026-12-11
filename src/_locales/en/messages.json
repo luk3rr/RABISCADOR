@@ -1,0 +1,9 @@
+{
+  "ext_name": { "message": "Rabiscador" },
+  "ext_description": {
+    "message": "Draw and write over any web page with a pen, finger or mouse. Shapes, colors, glow, eraser and screenshot."
+  },
+  "action_title": { "message": "Toggle Rabiscador on this page" },
+  "bar_close": { "message": "Turn Rabiscador off" },
+  "bar_pointer": { "message": "Last input" }
+}

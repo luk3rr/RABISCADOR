@@ -1,0 +1,9 @@
+{
+  "ext_name": { "message": "Rabiscador" },
+  "ext_description": {
+    "message": "Desenhe e escreva sobre qualquer página com caneta, dedo ou mouse. Formas, cores, brilho, borracha e screenshot."
+  },
+  "action_title": { "message": "Ligar ou desligar o Rabiscador nesta página" },
+  "bar_close": { "message": "Desligar o Rabiscador" },
+  "bar_pointer": { "message": "Última entrada" }
+}

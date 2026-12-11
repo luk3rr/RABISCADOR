@@ -1,0 +1,52 @@
+# Filename: ci.yml
+# Created on: December 11, 2026
+# Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+
+# Checks of the extension: quick checks first, then the real-Firefox tests.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Headers, format, lint, types, tests, web-ext lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: make install
+      - run: make check
+      - run: make package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rabiscador-xpi
+          path: web-ext-artifacts/*.xpi
+
+  firefox:
+    name: WebDriver tests in Firefox
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: make install
+      - run: make test-firefox

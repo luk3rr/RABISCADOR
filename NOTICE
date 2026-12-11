@@ -1,0 +1,8 @@
+Rabiscador
+Copyright (C) 2026 Lucas Araújo
+
+Rabiscador is free software under the GNU Affero General Public License, version 3 or later
+(see LICENSE).
+
+The third-party libraries used to build it keep their own licenses; the runtime code of the
+extension has no third-party dependencies.
