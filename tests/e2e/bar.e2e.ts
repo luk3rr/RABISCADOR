@@ -51,7 +51,7 @@ describe('toolbar (FR-2, FR-17, FR-19)', () => {
     expect(labels).toContain('Undo');
     expect(labels).toContain('Turn Rabiscador off');
     const smallest = await inBar<number>(
-      "return Math.min(...[...root.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)))",
+      "return Math.min(...[...root.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)))",
     );
     expect(smallest).toBeGreaterThanOrEqual(40);
   });
@@ -77,7 +77,7 @@ describe('toolbar (FR-2, FR-17, FR-19)', () => {
       );
       return shown === '20';
     }, 5000);
-    await h.drag('mouse', [100, 300], [300, 300]);
+    await h.drag('mouse', [100, 150], [300, 150]); // above the settings panel
     expect(await h.items()).toBe(2);
   });
 

@@ -19,6 +19,8 @@ const out = resolve(root, isTest ? 'dist-test' : 'dist');
 const entries = {
   background: 'src/background/main.ts',
   content: 'src/content/main.ts',
+  restore: 'src/content/restore.ts',
+  options: 'src/options/main.ts',
 };
 if (isTest) entries['test-hook'] = 'src/content/test-hook.ts';
 
@@ -57,6 +59,7 @@ if (isTest) {
 }
 await writeFile(resolve(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
+await cp(resolve(root, 'src/options/options.html'), resolve(out, 'options.html'));
 await cp(resolve(root, 'src/_locales'), resolve(out, '_locales'), { recursive: true });
 await cp(resolve(root, 'src/icons'), resolve(out, 'icons'), { recursive: true });
 console.log(`Built ${isTest ? 'test ' : ''}extension ${pkg.version} into ${out}`);

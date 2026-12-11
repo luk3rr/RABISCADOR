@@ -55,6 +55,8 @@ export interface EngineDeps {
   /** True on devices with a touch screen, where seeing a pen switches `auto` to pen only. */
   readonly touchCapable: boolean;
   readonly onChange: () => void;
+  /** Called after the committed items changed (add, remove, edit, undo, redo, clear). */
+  readonly onSceneChange?: () => void;
 }
 
 type ActiveAction = 'draw' | 'erase' | 'move' | 'resize';
@@ -267,6 +269,7 @@ export class Engine {
     this.deps.renderer.invalidate();
     this.deps.renderer.invalidateLive();
     this.deps.onChange();
+    this.deps.onSceneChange?.();
   }
 
   private styleFor(): Style {

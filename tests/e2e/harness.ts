@@ -48,6 +48,8 @@ export interface Harness {
   toggle(): Promise<void>;
   /** Applies a partial settings object through the test hook. */
   settings(partial: Record<string, unknown>): Promise<void>;
+  /** Writes values into storage.local through the test hook. */
+  storage(values: Record<string, unknown>): Promise<void>;
   /** Number of items in the scene, as published by the host element. */
   items(): Promise<number>;
   /** Non-transparent pixels in the live and fixed canvases (-1 when there is no canvas). */
@@ -198,6 +200,12 @@ export async function startHarness(): Promise<Harness> {
       await driver.executeScript(
         "document.dispatchEvent(new CustomEvent('rabiscador-test-settings', { detail: arguments[0] }))",
         JSON.stringify(partial),
+      );
+    },
+    async storage(values) {
+      await driver.executeScript(
+        "document.dispatchEvent(new CustomEvent('rabiscador-test-storage', { detail: arguments[0] }))",
+        JSON.stringify(values),
       );
     },
     async items() {

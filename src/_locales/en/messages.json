@@ -124,5 +124,71 @@
   },
   "shot_failed": {
     "message": "Could not take the screenshot of this page"
+  },
+  "set_save": {
+    "message": "Save the drawings of this page"
+  },
+  "forget_page": {
+    "message": "Forget this page's saved drawings"
+  },
+  "forget_page_confirm": {
+    "message": "Press again to confirm"
+  },
+  "forget_page_done": {
+    "message": "Saved drawings of this page forgotten"
+  },
+  "save_quota": {
+    "message": "The saved-drawings limit (5 MB) was reached, so this page was not saved"
+  },
+  "save_failed": {
+    "message": "Could not save the drawings of this page"
+  },
+  "opt_title": {
+    "message": "Rabiscador settings"
+  },
+  "opt_save_title": {
+    "message": "Saved drawings"
+  },
+  "opt_save_text": {
+    "message": "Turn on \"Save the drawings of this page\" in the toolbar settings to keep a page's drawings. They are stored only on this device and come back when you turn Rabiscador on in that page."
+  },
+  "opt_auto_title": {
+    "message": "Show them automatically"
+  },
+  "opt_auto_text": {
+    "message": "Let Rabiscador show saved drawings as soon as a page opens, without clicking the button. This needs permission to run on all sites, which is asked only when you press the button below. The script that does it only checks whether the page has saved drawings."
+  },
+  "opt_auto_on": {
+    "message": "Show saved drawings automatically"
+  },
+  "opt_auto_off": {
+    "message": "Stop showing them automatically"
+  },
+  "opt_auto_denied": {
+    "message": "The permission was not granted, so nothing changed."
+  },
+  "opt_auto_active": {
+    "message": "Automatic restore is on."
+  },
+  "opt_pages_title": {
+    "message": "Pages with saved drawings"
+  },
+  "opt_pages_empty": {
+    "message": "No page has saved drawings."
+  },
+  "opt_usage": {
+    "message": "Space used: $1 of $2"
+  },
+  "opt_forget": {
+    "message": "Forget"
+  },
+  "opt_forget_all": {
+    "message": "Forget everything"
+  },
+  "opt_forget_all_confirm": {
+    "message": "Delete the saved drawings of every page? This cannot be undone."
+  },
+  "opt_forget_one_confirm": {
+    "message": "Delete the saved drawings of this page?"
   }
 }

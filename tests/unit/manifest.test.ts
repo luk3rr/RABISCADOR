@@ -13,6 +13,7 @@ interface Manifest {
   optional_host_permissions: string[];
   host_permissions?: string[];
   content_scripts?: unknown;
+  options_ui?: { page: string; open_in_tab?: boolean };
   browser_specific_settings: { gecko: { id: string; strict_min_version: string } };
 }
 
@@ -30,5 +31,9 @@ describe('manifest template (NFR-1)', () => {
     expect(manifest.optional_host_permissions).toEqual(['<all_urls>']);
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.content_scripts).toBeUndefined();
+  });
+
+  it('has an options page that opens in a tab', () => {
+    expect(manifest.options_ui).toEqual({ page: 'options.html', open_in_tab: true });
   });
 });

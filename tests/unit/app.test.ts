@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/content/app';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/core/settings';
+import { PageRepository, type StorageArea } from '../../src/storage/repository';
 
 function pointer(type: string, init: PointerEventInit & { pointerType: string }): PointerEvent {
   return new PointerEvent(type, {
@@ -103,10 +104,14 @@ describe('App (settings and keyboard)', () => {
     expect(saved.at(-1)?.glow).toBe(4);
   });
 
-  it('keeps a change made before the stored settings arrived', async () => {
+  it('keeps a change made before the stored settings arrived, and remembers it', async () => {
+    const saves: Settings[] = [];
     const store = {
       load: () => Promise.resolve({ ...DEFAULT_SETTINGS, glow: 11, tool: 'rect' as const }),
-      save: () => Promise.resolve(),
+      save: (settings: Settings) => {
+        saves.push(settings);
+        return Promise.resolve();
+      },
     };
     const app = new App(document, window, store);
     created.push(app);
@@ -116,6 +121,7 @@ describe('App (settings and keyboard)', () => {
       expect(app.getSettings().tool).toBe('rect');
     });
     expect(app.getSettings().glow).toBe(2);
+    expect(saves.at(-1)?.glow).toBe(2);
   });
 
   it('keeps the defaults when the stored settings cannot be read', async () => {
@@ -175,5 +181,189 @@ describe('App (settings and keyboard)', () => {
     const own = new MouseEvent('click', { bubbles: true, cancelable: true });
     link.dispatchEvent(own);
     expect(own.defaultPrevented).toBe(false);
+  });
+});
+
+describe('App (saving and restoring, FR-13, FR-14)', () => {
+  const saved = new Map<string, unknown>();
+  const area: StorageArea = {
+    get: (keys) =>
+      Promise.resolve(
+        Object.fromEntries(
+          (Array.isArray(keys) ? keys : [keys])
+            .filter((k) => saved.has(k))
+            .map((k) => [k, saved.get(k)]),
+        ),
+      ),
+    set: (items) => {
+      for (const [k, v] of Object.entries(items)) saved.set(k, structuredClone(v));
+      return Promise.resolve();
+    },
+    remove: (keys) => {
+      for (const k of Array.isArray(keys) ? keys : [keys]) saved.delete(k);
+      return Promise.resolve();
+    },
+  };
+  const memoryStore = {
+    load: () => Promise.resolve({ ...DEFAULT_SETTINGS, saveEnabled: true }),
+    save: () => Promise.resolve(),
+  };
+  const pageStorageKey = (): string =>
+    `page:${location.origin}${location.pathname}${location.search}`;
+
+  function draw(): void {
+    document.body.dispatchEvent(
+      pointer('pointerdown', { pointerType: 'pen', clientX: 5, clientY: 5 }),
+    );
+    document.body.dispatchEvent(
+      pointer('pointermove', { pointerType: 'pen', clientX: 90, clientY: 60 }),
+    );
+    document.body.dispatchEvent(pointer('pointerup', { pointerType: 'pen' }));
+  }
+
+  beforeEach(() => {
+    saved.clear();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function make(): App {
+    const app = new App(document, window, memoryStore, undefined, new PageRepository(area));
+    created.push(app);
+    return app;
+  }
+
+  it('saves the drawings a moment after they change, and not before', async () => {
+    const app = make();
+    app.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    expect(saved.has(pageStorageKey())).toBe(false);
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saved.has(pageStorageKey())).toBe(true);
+  });
+
+  it('does not save while "save this page" is off', async () => {
+    const app = new App(
+      document,
+      window,
+      { load: () => Promise.resolve(DEFAULT_SETTINGS), save: () => Promise.resolve() },
+      undefined,
+      new PageRepository(area),
+    );
+    created.push(app);
+    app.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saved.size).toBe(0);
+  });
+
+  it('brings the saved drawings back when turned on again', async () => {
+    const first = make();
+    first.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    first.toggle();
+    const second = make();
+    second.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(second.engine.scene.size).toBe(1);
+  });
+
+  it('shows saved drawings without the bar in restore mode, and only when there are some', async () => {
+    const first = make();
+    first.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    first.toggle();
+    expect(await make().showRestored()).toBe(true);
+    expect(document.querySelectorAll('canvas').length).toBeGreaterThan(0);
+    expect(document.getElementById('rabiscador-host')).toBeNull();
+    saved.clear();
+    document.documentElement.innerHTML = '<head></head><body></body>';
+    expect(await make().showRestored()).toBe(false);
+  });
+
+  it('forgets the saved copy of the page and turns saving off', async () => {
+    const app = make();
+    app.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saved.has(pageStorageKey())).toBe(true);
+    await app.forgetPage();
+    expect(saved.has(pageStorageKey())).toBe(false);
+    expect(app.getSettings().saveEnabled).toBe(false);
+  });
+
+  it('tells the user when the limit is reached', async () => {
+    const app = new App(
+      document,
+      window,
+      memoryStore,
+      undefined,
+      new PageRepository(area, () => 1, 10),
+    );
+    created.push(app);
+    app.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saved.size).toBe(0);
+    const toast = document
+      .getElementById('rabiscador-host')
+      ?.shadowRoot?.querySelector<HTMLElement>('.toast');
+    expect(toast?.textContent).toBe('save_quota');
+  });
+
+  it('turning "save" on later loads the saved drawings and saves the new ones', async () => {
+    saved.set('settings', {});
+    const old = make();
+    old.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    old.toggle();
+    const app = new App(
+      document,
+      window,
+      { load: () => Promise.resolve(DEFAULT_SETTINGS), save: () => Promise.resolve() },
+      undefined,
+      new PageRepository(area),
+    );
+    created.push(app);
+    app.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.engine.scene.size).toBe(0);
+    app.setSettings({ saveEnabled: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.engine.scene.size).toBe(1);
+  });
+
+  it('saves a stroke drawn before the saved page had been read', async () => {
+    let release: () => void = () => undefined;
+    const slow = {
+      load: () =>
+        new Promise<Settings>((resolve) => {
+          release = () => {
+            resolve({ ...DEFAULT_SETTINGS, saveEnabled: true });
+          };
+        }),
+      save: () => Promise.resolve(),
+    };
+    const app = new App(document, window, slow, undefined, new PageRepository(area));
+    created.push(app);
+    app.toggle();
+    draw();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saved.size).toBe(0);
+    release();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saved.has(pageStorageKey())).toBe(true);
   });
 });

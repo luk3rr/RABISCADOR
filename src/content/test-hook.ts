@@ -57,3 +57,9 @@ if (globalThis.__rabiscador) {
     });
   };
 }
+
+/** Writes values into storage.local (a JSON object string), as the options page would. */
+document.addEventListener('rabiscador-test-storage', (event) => {
+  const detail: unknown = (event as CustomEvent<unknown>).detail;
+  if (typeof detail === 'string') void browser.storage.local.set(JSON.parse(detail) as object);
+});

@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Filename: options.html
+     Created on: December 11, 2026
+     Author: Lucas Araújo <araujolucas@dcc.ufmg.br> -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="opt_title"></title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px system-ui,
+          sans-serif;
+        max-width: 40em;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      section {
+        margin: 24px 0;
+      }
+      button {
+        min-height: 40px;
+        padding: 0 16px;
+        font: inherit;
+      }
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #8884;
+      }
+      .url {
+        overflow-wrap: anywhere;
+      }
+      .note {
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 data-i18n="opt_title"></h1>
+    <section>
+      <h2 data-i18n="opt_save_title"></h2>
+      <p data-i18n="opt_save_text"></p>
+    </section>
+    <section>
+      <h2 data-i18n="opt_auto_title"></h2>
+      <p data-i18n="opt_auto_text"></p>
+      <p><button id="auto" type="button"></button></p>
+      <p id="auto-note" class="note" role="status"></p>
+    </section>
+    <section>
+      <h2 data-i18n="opt_pages_title"></h2>
+      <p id="usage" class="note"></p>
+      <ul id="pages"></ul>
+      <p id="empty" data-i18n="opt_pages_empty"></p>
+      <p><button id="forget-all" type="button" data-i18n="opt_forget_all"></button></p>
+    </section>
+    <script src="options.js"></script>
+  </body>
+</html>

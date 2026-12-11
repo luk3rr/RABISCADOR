@@ -29,7 +29,31 @@ export interface CaptureMessage {
 export type CaptureResponse =
   { readonly ok: true; readonly dataUrl: string } | { readonly ok: false; readonly error: string };
 
-export type Message = ToggleMessage | CaptureMessage;
+/** Sent by the small `restore.js` script when the page has saved drawings to show. */
+export interface RestoreMessage {
+  readonly type: 'restore';
+}
+
+/** Sent by the background to the content script: show the saved drawings, without the bar. */
+export interface ShowRestoredMessage {
+  readonly type: 'show-restored';
+}
+
+export type Message = ToggleMessage | CaptureMessage | RestoreMessage | ShowRestoredMessage;
+
+export function isShowRestoredMessage(value: unknown): value is ShowRestoredMessage {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { type?: unknown }).type === 'show-restored'
+  );
+}
+
+export function isRestoreMessage(value: unknown): value is RestoreMessage {
+  return (
+    typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'restore'
+  );
+}
 
 /** Narrows an unknown runtime message to a {@link CaptureMessage}. */
 export function isCaptureMessage(value: unknown): value is CaptureMessage {

@@ -4,7 +4,13 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
-import { isToggleMessage, type CaptureResponse, type ToggleResponse } from '../shared/messages';
+import {
+  isShowRestoredMessage,
+  isToggleMessage,
+  type CaptureResponse,
+  type ToggleResponse,
+} from '../shared/messages';
+import { PageRepository } from '../storage/repository';
 import { App } from './app';
 import { browserSettingsStore } from './settings-store';
 
@@ -19,9 +25,14 @@ if (globalThis.__rabiscador === undefined) {
     window,
     browserSettingsStore,
     (message) => browser.runtime.sendMessage(message) as Promise<CaptureResponse>,
+    new PageRepository(browser.storage.local),
   );
   globalThis.__rabiscador = overlay;
   browser.runtime.onMessage.addListener((message: unknown): Promise<ToggleResponse> | undefined => {
+    if (isShowRestoredMessage(message)) {
+      void overlay.showRestored();
+      return undefined;
+    }
     if (!isToggleMessage(message)) return undefined;
     return Promise.resolve({ active: overlay.toggle() });
   });

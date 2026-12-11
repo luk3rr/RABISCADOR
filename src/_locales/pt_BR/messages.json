@@ -124,5 +124,71 @@
   },
   "shot_failed": {
     "message": "Não foi possível tirar o screenshot desta página"
+  },
+  "set_save": {
+    "message": "Salvar os desenhos desta página"
+  },
+  "forget_page": {
+    "message": "Esquecer os desenhos salvos desta página"
+  },
+  "forget_page_confirm": {
+    "message": "Toque de novo para confirmar"
+  },
+  "forget_page_done": {
+    "message": "Desenhos salvos desta página esquecidos"
+  },
+  "save_quota": {
+    "message": "O limite de desenhos salvos (5 MB) foi atingido, então esta página não foi salva"
+  },
+  "save_failed": {
+    "message": "Não foi possível salvar os desenhos desta página"
+  },
+  "opt_title": {
+    "message": "Ajustes do Rabiscador"
+  },
+  "opt_save_title": {
+    "message": "Desenhos salvos"
+  },
+  "opt_save_text": {
+    "message": "Ligue \"Salvar os desenhos desta página\" nos ajustes da barra para guardar os desenhos de uma página. Eles ficam só neste aparelho e voltam quando você liga o Rabiscador nessa página."
+  },
+  "opt_auto_title": {
+    "message": "Mostrar automaticamente"
+  },
+  "opt_auto_text": {
+    "message": "Deixa o Rabiscador mostrar os desenhos salvos assim que a página abre, sem tocar no botão. Isso precisa de permissão para rodar em todos os sites, pedida só quando você toca no botão abaixo. O script que faz isso apenas confere se a página tem desenhos salvos."
+  },
+  "opt_auto_on": {
+    "message": "Mostrar desenhos salvos automaticamente"
+  },
+  "opt_auto_off": {
+    "message": "Parar de mostrar automaticamente"
+  },
+  "opt_auto_denied": {
+    "message": "A permissão não foi concedida, então nada mudou."
+  },
+  "opt_auto_active": {
+    "message": "A restauração automática está ligada."
+  },
+  "opt_pages_title": {
+    "message": "Páginas com desenhos salvos"
+  },
+  "opt_pages_empty": {
+    "message": "Nenhuma página tem desenhos salvos."
+  },
+  "opt_usage": {
+    "message": "Espaço usado: $1 de $2"
+  },
+  "opt_forget": {
+    "message": "Esquecer"
+  },
+  "opt_forget_all": {
+    "message": "Esquecer tudo"
+  },
+  "opt_forget_all_confirm": {
+    "message": "Apagar os desenhos salvos de todas as páginas? Isso não pode ser desfeito."
+  },
+  "opt_forget_one_confirm": {
+    "message": "Apagar os desenhos salvos desta página?"
   }
 }

@@ -17,6 +17,7 @@ export interface BarActions {
   clear(): void;
   deleteSelected(): void;
   screenshot(kind: 'visible' | 'full'): void;
+  forgetPage(): void;
   togglePause(): void;
   close(): void;
 }
@@ -114,6 +115,8 @@ export class Bar {
   private readonly temporary: HTMLInputElement;
   private readonly modeSelect: HTMLSelectElement;
   private readonly forcePen: HTMLInputElement;
+  private readonly saveBox: HTMLInputElement;
+  private readonly forgetBtn: HTMLButtonElement;
   private readonly toolsAndMore: HTMLElement[] = [];
   private minimized = false;
   private readonly toastBox: HTMLElement;
@@ -251,6 +254,31 @@ export class Bar {
 
     this.toastBox = make(d, 'div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
     this.toastBox.hidden = true;
+    this.saveBox = make(d, 'input', { type: 'checkbox' });
+    this.saveBox.addEventListener('change', () => {
+      actions.update({ saveEnabled: this.saveBox.checked });
+    });
+    this.panel.append(make(d, 'label', { class: 'plain' }, t('set_save'), this.saveBox));
+    this.forgetBtn = make(d, 'button', { type: 'button' }, t('forget_page'));
+    this.forgetBtn.style.fontSize = '14px';
+    let armed: ReturnType<typeof setTimeout> | undefined;
+    this.forgetBtn.addEventListener('click', () => {
+      // Two presses within 4 seconds: the second one confirms (FR-14).
+      if (armed === undefined) {
+        this.forgetBtn.textContent = t('forget_page_confirm');
+        armed = setTimeout(() => {
+          armed = undefined;
+          this.forgetBtn.textContent = t('forget_page');
+        }, 4000);
+        return;
+      }
+      clearTimeout(armed);
+      armed = undefined;
+      this.forgetBtn.textContent = t('forget_page');
+      actions.forgetPage();
+    });
+    this.panel.append(this.forgetBtn);
+
     root.append(make(d, 'style', {}, STYLE), this.panel, this.bar, this.toastBox);
   }
 
@@ -357,6 +385,7 @@ export class Bar {
     this.temporary.checked = settings.temporary;
     this.modeSelect.value = settings.inputMode;
     this.forcePen.checked = settings.forcePen;
+    this.saveBox.checked = settings.saveEnabled;
     this.penNote.textContent = state.penSeen ? t('pen_detected') : t('pen_none');
     this.bar.dataset['mode'] = state.mode;
   }

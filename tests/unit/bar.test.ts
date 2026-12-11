@@ -22,8 +22,13 @@ const q = (selector: string): HTMLElement => {
   return el;
 };
 const input = (selector: string): HTMLInputElement => q(selector) as HTMLInputElement;
-const button = (label: string): HTMLButtonElement =>
-  q(`button[title="${label}"]`) as HTMLButtonElement;
+const button = (label: string): HTMLButtonElement => {
+  const found = Array.from(root.querySelectorAll('button')).find(
+    (b) => b.title === label || b.textContent === label,
+  );
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
+};
 
 beforeEach(() => {
   vi.stubGlobal('browser', {
@@ -40,6 +45,7 @@ beforeEach(() => {
     clear: vi.fn(),
     deleteSelected: vi.fn(),
     screenshot: vi.fn(),
+    forgetPage: vi.fn(),
     togglePause: vi.fn(),
     close: vi.fn(),
   };
@@ -51,8 +57,9 @@ describe('Bar', () => {
   it('labels every button and gives the toolbar a role (FR-2, NFR-7)', () => {
     expect(q('[role=toolbar]').getAttribute('aria-label')).toBe('bar_label');
     for (const b of root.querySelectorAll('button')) {
-      expect(b.getAttribute('aria-label')).toBeTruthy();
-      expect(b.title).toBe(b.getAttribute('aria-label'));
+      const name = b.getAttribute('aria-label') ?? b.textContent;
+      expect(name).toBeTruthy();
+      if (b.hasAttribute('aria-label')) expect(b.title).toBe(name);
     }
   });
 
@@ -174,5 +181,50 @@ describe('Bar', () => {
   it('offers the select tool', () => {
     button('tool_select').click();
     expect(actions.update).toHaveBeenCalledWith({ tool: 'select' });
+  });
+
+  it('sends the save switch', () => {
+    const boxes = Array.from(root.querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+    const save = boxes[2];
+    if (!save) throw new Error('fixture');
+    save.checked = true;
+    save.dispatchEvent(new Event('change'));
+    expect(actions.update).toHaveBeenCalledWith({ saveEnabled: true });
+    sync({ ...DEFAULT_SETTINGS, saveEnabled: true });
+    expect(save.checked).toBe(true);
+  });
+
+  it('needs two presses to forget the saved page, and the second one must come in time', () => {
+    vi.useFakeTimers();
+    const forget = button('forget_page');
+    forget.click();
+    expect(actions.forgetPage).not.toHaveBeenCalled();
+    expect(forget.textContent).toBe('forget_page_confirm');
+    forget.click();
+    expect(actions.forgetPage).toHaveBeenCalledTimes(1);
+    expect(forget.textContent).toBe('forget_page');
+    forget.click();
+    vi.advanceTimersByTime(4100);
+    expect(forget.textContent).toBe('forget_page');
+    forget.click();
+    expect(actions.forgetPage).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('shows and hides a toast', () => {
+    vi.useFakeTimers();
+    bar.toast('hello');
+    const toast = q('.toast');
+    expect(toast.hidden).toBe(false);
+    expect(toast.textContent).toBe('hello');
+    vi.advanceTimersByTime(2300);
+    expect(toast.hidden).toBe(true);
+    bar.toast('bad', true);
+    expect(toast.classList.contains('error')).toBe(true);
+    vi.advanceTimersByTime(2300);
+    expect(toast.hidden).toBe(false);
+    vi.advanceTimersByTime(3000);
+    expect(toast.hidden).toBe(true);
+    vi.useRealTimers();
   });
 });

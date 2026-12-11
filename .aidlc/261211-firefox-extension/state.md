@@ -7,7 +7,7 @@
 - Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=autonomous (checkpoints waived from UNIT-2; commits still ask) iteration=unit-major
 - Verification command: `make check && make package && make test-firefox` (approved 2026-12-11)
 - Language: chat=pt-BR files=pt-BR
-- Current: phase=construction stage=3.5 UNIT-7   Updated: 2026-12-11
+- Current: phase=construction stage=3.5 UNIT-8   Updated: 2026-12-11
 
 ## Route
 Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] needs redo
@@ -39,11 +39,13 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 | UNIT-4 Toolbar and settings UI | UNIT-3 | done | auto (autonomy) |
 | UNIT-5 Shape selection and resize | UNIT-3, UNIT-4 | done | auto (autonomy) |
 | UNIT-6 Screenshot | UNIT-3, UNIT-4 | done | auto (autonomy) |
-| UNIT-7 Persistence and options | UNIT-2, UNIT-4 | pending | no |
+| UNIT-7 Persistence and options | UNIT-2, UNIT-4 | done | auto (autonomy) |
 | UNIT-8 Integration tests | UNIT-5, UNIT-6, UNIT-7 | pending | no |
 | UNIT-9 Packaging, docs and release | UNIT-8 | pending | no |
 
 ## Open assumptions
+
+- A13 (UNIT-7): salvar e restaurar ao ligar a extensão só precisa de `storage` (sem permissão de host); a permissão opcional `<all_urls>` serve apenas para a restauração automática ao abrir a página (`restore.js` registrado). Isso afina a D8: o recurso básico não depende da permissão. — confirmed: não (a confirmar com o dono na entrega)
 
 ## Memory candidates
 

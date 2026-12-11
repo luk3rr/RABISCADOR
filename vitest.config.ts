@@ -18,6 +18,8 @@ export default defineConfig({
         'src/shared/**',
         'src/background/activate.ts',
         'src/background/capture.ts',
+        'src/background/restore.ts',
+        'src/storage/**',
       ],
       thresholds: { lines: 80, functions: 80 },
     },

@@ -5,6 +5,7 @@
  */
 
 import { createIdGenerator } from '../core/ids';
+import { pageKey } from '../core/pagekey';
 import { Scene } from '../core/scene';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/settings';
 import { t } from '../shared/i18n';
@@ -14,9 +15,11 @@ import { Engine, type PointerSample } from './engine';
 import { PointerWiring } from './pointer';
 import { Renderer } from './renderer';
 import { Screenshotter, downloadBlob, type ScreenshotKind } from './screenshot';
+import type { PageRepository } from '../storage/repository';
 import { nullSettingsStore, type SettingsStore } from './settings-store';
 
 const HOST_ID = 'rabiscador-host';
+const SAVE_DELAY_MS = 800;
 
 /**
  * The content-script application: the drawing surface (renderer, engine, event wiring), the bar,
@@ -35,6 +38,9 @@ export class App {
   onScreenshot: ((blob: Blob) => void) | null = null;
   private readonly screenshotter: Screenshotter;
   private loaded = false;
+  /** The saved drawings of this page were read (or there is nothing to read). */
+  private pageLoaded = false;
+  private saveTimer: number | undefined;
   /** Changes made before the stored settings arrived; they win over the stored values. */
   private pending: Partial<Settings> = {};
 
@@ -44,6 +50,7 @@ export class App {
     private readonly store: SettingsStore = nullSettingsStore,
     send: (message: CaptureMessage) => Promise<CaptureResponse> = () =>
       Promise.resolve({ ok: false, error: 'capture is not available' }),
+    private readonly repo: PageRepository | null = null,
   ) {
     const scene = new Scene();
     this.renderer = new Renderer(doc, win, scene);
@@ -71,6 +78,9 @@ export class App {
       screenshot: (kind) => {
         void this.takeScreenshot(kind);
       },
+      forgetPage: () => {
+        void this.forgetPage();
+      },
       togglePause: () => {
         this.engine.paused = !this.engine.paused;
         this.refresh();
@@ -90,6 +100,9 @@ export class App {
       touchCapable: win.navigator.maxTouchPoints > 0,
       onChange: () => {
         this.refresh();
+      },
+      onSceneChange: () => {
+        this.scheduleSave();
       },
     });
     this.screenshotter = new Screenshotter({
@@ -151,7 +164,9 @@ export class App {
   }
 
   private apply(partial: Partial<Settings>): void {
+    const wasSaving = this.settings.saveEnabled;
     this.settings = sanitizeSettings({ ...this.settings, ...partial });
+    if (!wasSaving && this.settings.saveEnabled && this.loaded) void this.enableSaving();
     if (!this.loaded) this.pending = { ...this.pending, ...partial };
     this.refresh();
     if (this.loaded) void this.store.save(this.settings).catch(() => undefined);
@@ -161,13 +176,92 @@ export class App {
   private async restoreSettings(): Promise<void> {
     try {
       const stored = await this.store.load();
+      const changedMeanwhile = Object.keys(this.pending).length > 0;
       this.settings = sanitizeSettings({ ...stored, ...this.pending });
+      // What the user changed before the stored values arrived must be remembered too.
+      if (changedMeanwhile) void this.store.save(this.settings).catch(() => undefined);
     } catch {
       // Unreadable storage: keep what we have.
     }
     this.loaded = true;
     this.pending = {};
+    if (this.settings.saveEnabled) await this.loadPage();
+    this.pageLoaded = true;
+    // Strokes drawn before the saved page was read were not saved yet.
+    if (this.engine.scene.size > 0) this.scheduleSave();
     this.refresh();
+  }
+
+  private get key(): string | null {
+    return pageKey(this.win.location.href);
+  }
+
+  /** Puts the saved drawings of this page into the scene (ones already there are kept). */
+  private async loadPage(): Promise<number> {
+    const key = this.key;
+    if (!this.repo || key === null) return 0;
+    try {
+      const data = await this.repo.load(key);
+      let added = 0;
+      for (const item of data?.items ?? []) {
+        if (!this.engine.scene.has(item.id)) {
+          this.engine.scene.add(item);
+          added++;
+        }
+      }
+      if (added > 0) this.renderer.invalidate();
+      return added;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** The user switched "save on this page" on: bring the old drawings in, then save everything. */
+  private async enableSaving(): Promise<void> {
+    await this.loadPage();
+    this.pageLoaded = true;
+    this.refresh();
+    this.scheduleSave();
+  }
+
+  /** Shows the saved drawings without the bar or any input handling (automatic restore). */
+  async showRestored(): Promise<boolean> {
+    if (this.active) return false;
+    if (!this.loaded) await this.restoreSettings();
+    if (!this.settings.saveEnabled || this.engine.scene.size === 0) return false;
+    this.renderer.mount();
+    this.renderer.invalidate();
+    return true;
+  }
+
+  private scheduleSave(): void {
+    if (!this.repo || !this.settings.saveEnabled || !this.pageLoaded) return;
+    this.win.clearTimeout(this.saveTimer);
+    this.saveTimer = this.win.setTimeout(() => {
+      void this.saveNow();
+    }, SAVE_DELAY_MS);
+  }
+
+  /** Writes the page now; tells the user when the storage limit is reached. */
+  async saveNow(): Promise<void> {
+    const key = this.key;
+    if (!this.repo || key === null || !this.settings.saveEnabled) return;
+    const result = await this.repo.save(key, this.engine.scene.list());
+    if (result.ok) {
+      this.host.dataset['saves'] = String(Number(this.host.dataset['saves'] ?? 0) + 1);
+    } else {
+      this.bar.toast(t(result.reason === 'quota' ? 'save_quota' : 'save_failed'), true);
+    }
+  }
+
+  /** Forgets the saved copy of this page (the drawings on screen stay until the page closes). */
+  async forgetPage(): Promise<void> {
+    const key = this.key;
+    if (!this.repo || key === null) return;
+    this.win.clearTimeout(this.saveTimer);
+    await this.repo.forget(key);
+    this.apply({ saveEnabled: false });
+    this.bar.toast(t('forget_page_done'));
   }
 
   private setActive(value: boolean): void {

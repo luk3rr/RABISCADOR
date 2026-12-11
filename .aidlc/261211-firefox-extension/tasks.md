@@ -93,12 +93,12 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-7 — Persistence and options
 
-- [ ] T-7.1 Repositório de armazenamento (`page:*`, `pageIndex`, limite, erros, ordem de gravação segura) (FR-13, NFR-12) — testes com quota simulada
-- [ ] T-7.2 Gravação com debounce e restauração ao ligar; âncoras que não resolvem ficam ocultas, não apagadas (FR-13) — happy-dom
-- [ ] T-7.3 Página de opções (permissão, "salvar na página", esquecer página e tudo com confirmação) (FR-13, FR-14) — happy-dom
-- [ ] T-7.4 Registro do `restore.js`, `page-has-drawing`, `permissions.onRemoved` e modo "restaurar" (FR-13) — `browser` simulado
-- [ ] T-7.5 Declaração de nenhuma rede e nenhum dado fora do aparelho (NFR-3) — teste de varredura de `fetch`/`XMLHttpRequest` e de rede na integração
-- [ ] T-7.6 Integração Firefox: salvar, recarregar, restaurar e esquecer (FR-13, FR-14) — suíte `test-firefox`
+- [x] T-7.1 Repositório de armazenamento (`page:*`, `pageIndex`, limite, erros, ordem de gravação segura) (FR-13, NFR-12) — testes com quota simulada
+- [x] T-7.2 Gravação com debounce e restauração ao ligar; âncoras que não resolvem ficam ocultas, não apagadas (FR-13) — happy-dom
+- [x] T-7.3 Página de opções (permissão, "salvar na página", esquecer página e tudo com confirmação) (FR-13, FR-14) — happy-dom
+- [x] T-7.4 Registro do `restore.js`, `page-has-drawing`, `permissions.onRemoved` e modo "restaurar" (FR-13) — `browser` simulado
+- [x] T-7.5 Declaração de nenhuma rede e nenhum dado fora do aparelho (NFR-3) — teste de varredura de `fetch`/`XMLHttpRequest` e de rede na integração
+- [x] T-7.6 Integração Firefox: salvar, recarregar, restaurar e esquecer (FR-13, FR-14) — suíte `test-firefox`
 
 ### UNIT-8 — Integration tests (Firefox and Android)
 
