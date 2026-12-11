@@ -4,10 +4,10 @@
 - Status: IN_PROGRESS
 - Profile: mvp   Depth: Standard   Tests: Standard
 - Project type: greenfield (referência: `base.js`, userscript original)   Repos: RABISCADOR
-- Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=gated iteration=unit-major
+- Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=autonomous (checkpoints waived from UNIT-2; commits still ask) iteration=unit-major
 - Verification command: `make check && make package && make test-firefox` (approved 2026-12-11)
 - Language: chat=pt-BR files=pt-BR
-- Current: phase=construction stage=3.5 UNIT-1 (skeleton checkpoint)   Updated: 2026-12-11
+- Current: phase=construction stage=3.5 UNIT-3   Updated: 2026-12-11
 
 ## Route
 Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] needs redo
@@ -33,8 +33,8 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 ## Units
 | Unit | Depends on | Status | Verified |
 |---|---|---|---|
-| UNIT-1 Foundation and walking skeleton | — | built, awaiting skeleton approval | yes (2026-12-11) |
-| UNIT-2 Core model | UNIT-1 | pending | no |
+| UNIT-1 Foundation and walking skeleton | — | done | yes (2026-12-11) |
+| UNIT-2 Core model | UNIT-1 | done | yes (2026-12-11) |
 | UNIT-3 Drawing engine | UNIT-1, UNIT-2 | pending | no |
 | UNIT-4 Toolbar and settings UI | UNIT-3 | pending | no |
 | UNIT-5 Shape selection and resize | UNIT-3, UNIT-4 | pending | no |

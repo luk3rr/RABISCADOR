@@ -316,11 +316,11 @@ Erros sempre `{ok:false, error:<código>}`, com códigos: `unsupported`, `permis
 
 | Chave | Valor | Observação |
 |---|---|---|
-| `settings` | `{v:1, tool, colors:{pen,highlighter,shape}, widths, alphas, glow, temporary, seconds, inputMode, saveEnabled, forcePen}` | validada e migrada por `core/settings` |
+| `settings` | `{v:1, tool, colors:{pen,highlighter,shape}, widths, alphas, glow, temporary, seconds, inputMode ("auto"|"penOnly"|"penAndFinger"), saveEnabled, forcePen}` | validada e migrada por `core/settings` |
 | `page:<key>` | `{v:1, updatedAt, bytes, items:[...]}` | `key` = origem + caminho + query, sem `#`, em minúsculas no host |
 | `pageIndex` | `{v:1, totalBytes, pages:{<key>:{updatedAt,bytes}}}` | usado para o limite de ~5 MB e para listar/esquecer |
 
-Item serializado: `{id, kind:"freehand"|"shape", shape?:"rect"|"ellipse"|"triangle", anchor:{kind:"page"}|{kind:"box",selector,ox,oy}, style:{color,width,alpha,glow}, points?:[[x,y],...], box?:{x,y,w,h}}`. Itens temporários nunca são salvos.
+Item serializado: `{id, kind:"freehand"|"shape", shape?:"rect"|"ellipse"|"triangle", anchor:{kind:"page"}|{kind:"box",selector}, style:{color,width,alpha,glow}, points?:[[x,y],...], box?:{x,y,w,h}}`. Itens temporários nunca são salvos.
 
 ### Manifest (MV3)
 

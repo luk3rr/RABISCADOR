@@ -40,15 +40,20 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-2 — Core model
 
-- [ ] T-2.1 `core/geometry` (pontos, caixas, distância a segmento, `resizeBox` com 8 alças, `hitHandle`, `keepRatio`, tamanho mínimo) (FR-6) — testes e teste de propriedade (caixa nunca inverte nem sai do mínimo)
-- [ ] T-2.2 `core/shapes` (vértices de retângulo, elipse, triângulo a partir da caixa; contorno amostrado para a borracha) (FR-5) — testes
-- [ ] T-2.3 `core/scene` e `core/spatial` (índice por caixa; consulta por região) (NFR-4) — testes e medição com 2.000 itens
-- [ ] T-2.4 `core/history` (comandos add/remove/update/clear, desfazer, refazer, limite) (FR-8) — testes, inclusive refazer após novo comando
-- [ ] T-2.5 `core/eraser` (alvo por proximidade com raio e largura) (FR-7) — testes
-- [ ] T-2.6 `core/input` (classificador: pen/touch/mouse × modo × botão × ferramenta × contingência) (FR-10, FR-18) — tabela de casos completa
-- [ ] T-2.7 `core/settings` (padrões, validação, migração) (FR-17) — testes com dados corrompidos e versão futura
-- [ ] T-2.8 `core/serialize` e `core/pagekey` (formato do contrato 2.8, chave sem `#`, limite) (FR-13, NFR-12) — testes de ida e volta e de limite
-- [ ] T-2.9 `core/fade` (expiração e fator de transparência) (FR-9) — testes com relógio simulado
+- [x] T-2.1 `core/geometry` (pontos, caixas, distância a segmento, `resizeBox` com 8 alças, `hitHandle`, `keepRatio`, tamanho mínimo) (FR-6) — testes e teste de propriedade (caixa nunca inverte nem sai do mínimo)
+- [x] T-2.2 `core/shapes` (vértices de retângulo, elipse, triângulo a partir da caixa; contorno amostrado para a borracha) (FR-5) — testes
+- [x] T-2.3 `core/scene` e `core/spatial` (índice por caixa; consulta por região) (NFR-4) — testes e medição com 2.000 itens
+- [x] T-2.4 `core/history` (comandos add/remove/update/clear, desfazer, refazer, limite) (FR-8) — testes, inclusive refazer após novo comando
+- [x] T-2.5 `core/eraser` (alvo por proximidade com raio e largura) (FR-7) — testes
+- [x] T-2.6 `core/input` (classificador: pen/touch/mouse × modo × botão × ferramenta × contingência) (FR-10, FR-18) — tabela de casos completa
+- [x] T-2.7 `core/settings` (padrões, validação, migração) (FR-17) — testes com dados corrompidos e versão futura
+- [x] T-2.8 `core/serialize` e `core/pagekey` (formato do contrato 2.8, chave sem `#`, limite) (FR-13, NFR-12) — testes de ida e volta e de limite
+- [x] T-2.9 `core/fade` (expiração e fator de transparência) (FR-9) — testes com relógio simulado
+
+**Resumo da UNIT-2 (2026-12-11, verificada):** `make check && make package && make test-firefox` exit 0; 75 testes unitários, cobertura do escopo medido: 100% linhas, 100% funções, 99% instruções.
+- Arquivos: `src/core/{types,geometry,shapes,spatial,scene,history,eraser,input,settings,fade,pagekey,ids,serialize}.ts`, `tests/unit/core/*`.
+- Como rodar: `make coverage`.
+- Desvios: (1) a âncora `{kind:'box', selector}` não guarda `ox/oy` (a origem sai do elemento em tempo de desenho), então o contrato 2.8 foi ajustado; (2) o teste de propriedade achou um defeito real em `resizeBox` com proporção (altura abaixo do mínimo) e foi corrigido; (3) `inputMode` ganhou o valor `auto` no modelo de configurações (o padrão automático da decisão D6).
 
 ### UNIT-3 — Drawing engine
 
