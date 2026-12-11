@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabiscador — mockup da barra</title>
+<style>
+:root{--bg:#fff;--fg:#222;--line:#ddd;--sel:#dde7ff;--acc:#1e63d6}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1f26;--fg:#eee;--line:#444;--sel:#2b3a66;--acc:#7aa2ff}}
+body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+nav{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:none;color:var(--fg);padding:6px 10px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--sel);border-color:var(--acc)}
+.screen{display:none;position:relative;height:420px;margin:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 22px,rgba(128,128,128,.12) 22px 23px)}
+.screen.on{display:block}
+.page{padding:16px;max-width:520px}.page h3{margin:0 0 8px}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:2px;align-items:center;padding:6px 8px;background:var(--bg);border-top:1px solid var(--line);overflow-x:auto}
+.bar b{flex:none;min-width:38px;height:38px;display:grid;place-items:center;border-radius:10px;font-weight:400;font-size:18px}
+.bar b.sel{background:var(--sel);box-shadow:inset 0 0 0 2px var(--acc)}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid rgba(128,128,128,.4)}
+.sep{width:1px;height:26px;background:var(--line);margin:0 6px;flex:none}
+.panel{position:absolute;right:8px;bottom:56px;width:300px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.panel label{display:grid;grid-template-columns:90px 1fr 40px;gap:8px;align-items:center}
+.fab{position:absolute;right:14px;bottom:14px;width:48px;height:48px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:22px}
+.shape{position:absolute;left:120px;top:90px;width:180px;height:110px;border:3px solid #e53935;border-radius:50%}
+.sel-box{position:absolute;left:112px;top:82px;width:196px;height:126px;border:1px dashed var(--acc)}
+.h{position:absolute;width:14px;height:14px;background:var(--bg);border:2px solid var(--acc);border-radius:50%}
+.note{margin:12px;color:#888;font-size:12px}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:60px;background:#222;color:#fff;padding:6px 12px;border-radius:16px}
+</style></head><body>
+<nav id="tabs"></nav>
+<div class="screen on" id="s0"><div class="page"><h3>Qualquer página</h3><p>Texto da página. O botão da barra do navegador liga o Rabiscador.</p></div>
+<div class="note" style="position:absolute;bottom:4px">Estado 1 — desligado: nada na página; o ícone do navegador liga.</div></div>
+<div class="screen" id="s1"><div class="page"><h3>Qualquer página</h3><p>Texto da página com um rabisco.</p></div>
+<svg width="300" height="120" style="position:absolute;left:80px;top:120px"><path d="M10 80 C60 10 120 120 200 40" fill="none" stroke="#1e63d6" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #1e63d6)"/></svg>
+<div class="bar"><b>👁</b><span class="sep"></span><b class="sel">✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b><b>⬚</b><span class="sep"></span><span class="sw" style="background:#111"></span><span class="sw" style="background:#e53935"></span><span class="sw" style="background:#1e63d6;outline:2px solid var(--acc)"></span><span class="sw" style="background:#2e7d32"></span><span class="sw" style="background:#ffe600"></span><span class="sep"></span><b>🎚</b><b>⏳</b><b>✋</b><b>↩</b><b>↪</b><b>🗑</b><b>📷</b><b>✕</b></div></div>
+<div class="screen" id="s2"><div class="page"><h3>Ajustes da ferramenta</h3></div>
+<div class="panel"><b>Caneta</b><label>Espessura <input type="range"><span>3</span></label><label>Brilho <input type="range"><span>8</span></label><label>Opacidade <input type="range"><span>100%</span></label><label>Some após <input type="range"><span>3 s</span></label><label>Entrada <span style="grid-column:2/4">[ ✒️ Só caneta | ✋✒️ Dedo e caneta ]</span></label><label>Salvar na página <span style="grid-column:2/4">[ ligado ] esquecer esta página</span></label></div>
+<div class="bar"><b>👁</b><span class="sep"></span><b class="sel">✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b><b>⬚</b><span class="sep"></span><b class="sel">🎚</b><b>⏳</b><b>✋</b><b>↩</b><b>↪</b><b>🗑</b><b>📷</b><b>✕</b></div></div>
+<div class="screen" id="s3"><div class="page"><h3>Forma selecionada</h3></div>
+<div class="shape"></div><div class="sel-box"></div>
+<span class="h" style="left:105px;top:75px"></span><span class="h" style="left:201px;top:75px"></span><span class="h" style="left:301px;top:75px"></span>
+<span class="h" style="left:105px;top:139px"></span><span class="h" style="left:301px;top:139px"></span>
+<span class="h" style="left:105px;top:201px"></span><span class="h" style="left:201px;top:201px"></span><span class="h" style="left:301px;top:201px"></span>
+<span class="note" style="position:absolute;left:320px;top:60px">🗑 apagar · arrastar o corpo move · alças redimensionam</span>
+<div class="bar"><b>👁</b><span class="sep"></span><b>✒️</b><b>🖍️</b><b>▭</b><b class="sel">◯</b><b>△</b><b>🧽</b><b class="sel">⬚</b></div></div>
+<div class="screen" id="s4"><div class="page"><h3>Salvar na página (permissão)</h3><p>O navegador pede acesso para reabrir os desenhos desta página.</p></div>
+<div class="toast">Desenhos salvos para este site. Esquecer em Ajustes.</div>
+<div class="bar"><b>👁</b><span class="sep"></span><b class="sel">✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b><b>⬚</b></div></div>
+<div class="screen" id="s5"><div class="page"><h3>Caneta não detectada (contingência)</h3><p>O Firefox reportou a S Pen como toque. O indicador da barra fica cinza; em Ajustes, "Tratar toque fino como caneta" ativa a contingência.</p></div>
+<div class="panel"><b>Entrada</b><label>Modo <span style="grid-column:2/4">[ ✒️ Só caneta | ✋✒️ Dedo e caneta ]</span></label><label>Caneta <span style="grid-column:2/4">● cinza — nenhuma caneta vista</span></label><label>Contingência <span style="grid-column:2/4">[ ] toque fino vale como caneta</span></label></div>
+<div class="bar"><b>👁</b><span class="sep"></span><b class="sel">✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b><b>⬚</b><span class="sep"></span><b>🎚</b><b>✋</b><b>↩</b><b>↪</b><b>🗑</b><b>📷</b><b>✕</b><span style="width:10px;height:10px;border-radius:50%;background:#999;flex:none;margin-left:6px" title="caneta"></span></div></div>
+<div class="screen" id="s6"><div class="page"><h3>Permissão negada / erro</h3></div>
+<div class="toast" style="bottom:130px">Não foi possível salvar: permissão negada. Os desenhos ficam só nesta aba.</div>
+<div class="toast">Armazenamento cheio (5 MB): esqueça páginas antigas em Opções.</div>
+<div class="bar"><b>👁</b><span class="sep"></span><b class="sel">✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b></div></div>
+<div class="screen" id="s7"><div class="page"><h3>Screenshot</h3></div>
+<div class="panel" style="width:260px"><b>📷 Screenshot</b><label style="grid-template-columns:1fr">[ Área visível ]</label><label style="grid-template-columns:1fr">[ Página inteira ]</label><span class="note">A barra some durante a captura. PNG salvo em Downloads.</span></div>
+<div class="bar"><b>👁</b><span class="sep"></span><b>✒️</b><b>🖍️</b><b>▭</b><b>◯</b><b>△</b><b>🧽</b><span class="sep"></span><b class="sel">📷</b></div></div>
+<div class="note">Mockup refinado (2.5): barra inferior com ferramentas, cor, ajustes (espessura, brilho, opacidade, tinta temporária) e ações. 👁 minimiza a barra; ✋ pausa o desenho para rolar.</div>
+<script>
+const names=["Desligado","Barra","Ajustes","Forma selecionada","Salvar na página","Caneta não detectada","Erros","Screenshot"];
+const t=document.getElementById('tabs');
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{document.querySelectorAll('.screen').forEach((s,j)=>s.classList.toggle('on',i===j));[...t.children].forEach((c,j)=>c.classList.toggle('on',i===j))};t.appendChild(b)});t.children[0].classList.add('on');
+</script></body></html>

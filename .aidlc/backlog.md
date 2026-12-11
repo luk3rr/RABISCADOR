@@ -1,0 +1,22 @@
+# Backlog de intents
+
+Ideias de intents futuras do Rabiscador que ficaram fora do escopo de uma intent em andamento. Não são compromissos: cada item vira uma intent (`/ai-dlc`) quando o dono decidir. Regra do projeto: toda ideia futura entra neste arquivo (`memory/project.md`).
+
+Prioridade em MoSCoW. Situação: `Aberto`, `Em intent` (com a pasta) ou `Feito`.
+
+| ID | Ideia | Origem | Prioridade | Situação | Observações |
+|---|---|---|---|---|---|
+| BL-1 | Rotação de formas (alça de girar) | 261211-firefox-extension, 1.4 | Could | Aberto | Formas e borracha precisam tratar ângulo |
+| BL-2 | Reconhecimento de forma (segurar a caneta e a forma vira perfeita) | 261211-firefox-extension, 1.4 | Could | Aberto | Como no Samsung Notes |
+| BL-3 | Borracha parcial (divide o traço) | 261211-firefox-extension, 1.4 | Could | Aberto | Afeta desfazer e persistência |
+| BL-4 | Canvas por iframe de outra origem (allFrames) | 261211-firefox-extension, 1.4 | Could | Aberto | Barra só no topo; coordenação entre quadros |
+| BL-5 | Exportar e importar desenhos em JSON | 261211-firefox-extension, 1.4 | Could | Aberto | |
+| BL-6 | Texto e imagens sobre a página | 261211-firefox-extension, 1.4 | Could | Aberto | |
+| BL-7 | Atalhos de teclado configuráveis e mais ferramentas (seta, linha) | 261211-firefox-extension, 1.4 | Could | Aberto | |
+| BL-8 | Versão para Chrome/Edge | 261211-firefox-extension, 1.4 | Won't (por ora) | Aberto | Manifest V3 já facilita |
+
+## Como usar
+
+- Ao fechar o escopo de uma intent, o que ficou de fora e vale lembrar entra aqui com um ID `BL-n` novo (nunca reaproveitar IDs).
+- Ao abrir uma intent a partir de um item, trocar a situação para `Em intent: <pasta>` e, ao concluir, para `Feito`.
+- Itens descartados ficam com a situação `Descartado` e o motivo nas observações.
