@@ -97,7 +97,7 @@ label.plain { grid-template-columns: 1fr auto; }
 input[type=range] { width: 100%; min-height: 32px; }
 input[type=color] { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
 select { min-height: 36px; font: inherit; }
-.pen { font-size: 12px; opacity: .8; }
+.pen { font-size: 12px; opacity: .8; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 2147483647;
   max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #202124; color: #fff;
   font: 14px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.4); }

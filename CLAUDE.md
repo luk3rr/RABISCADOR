@@ -14,7 +14,9 @@ web-ext. Plan and decisions: `.aidlc/261211-firefox-extension/`.
 make check          # headers, Prettier, ESLint, tsc, Vitest with coverage, web-ext lint
 make test           # unit tests only
 make test-firefox   # WebDriver tests in a real Firefox (throwaway profile, never the real one)
-make package        # .xpi into web-ext-artifacts/
+make package        # .xpi + AMO source zip into web-ext-artifacts/, with a package check
+make test-android   # stylus/finger script on an adb device (semi-automatic)
+make licenses       # licenses of the dev dependencies
 make install-hooks  # pre-commit: headers, format, lint, types, unit tests
 ```
 
@@ -31,6 +33,13 @@ The verification command of the intent is `make check && make package && make te
 - `src/core` and `src/shared` are pure (no DOM, no `browser.*`); coverage 80% there.
 - Commits: Conventional Commits, never without the owner's authorization, no session links.
 - Ideas for later go in `.aidlc/backlog.md`.
+
+## Layout
+
+`src/core` and `src/shared` pure; `src/content` page side; `src/background` event page;
+`src/storage` repository; `src/options` options page. `docs/architecture.md` has the details,
+`docs/publishing.md` the (not yet done) publication steps, `docs/owner-checklist.md` the tablet
+checks. `dist-test/` (test build with a WebDriver hook) is never published.
 
 ## Testing notes
 

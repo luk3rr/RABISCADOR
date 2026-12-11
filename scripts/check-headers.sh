@@ -12,7 +12,7 @@ cd "$(git rev-parse --show-toplevel)"
 if [ "$#" -gt 0 ]; then
   files="$*"
 else
-  files=$(git ls-files --cached --others --exclude-standard -- '*.ts' '*.mjs' '*.js' '*.sh' '*.css' '*.html' 'Makefile' '.editorconfig' ':!base.js' ':!.aidlc' | sort -u)
+  files=$(git ls-files --cached --others --exclude-standard -- '*.ts' '*.mjs' '*.js' '*.sh' '*.css' '*.html' 'Makefile' '.editorconfig' ':!.aidlc' | sort -u)
 fi
 
 status=0

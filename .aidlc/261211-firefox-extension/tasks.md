@@ -111,14 +111,14 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-9 — Packaging, docs and release
 
-- [ ] T-9.1 `make package`: `.xpi` e zip do fonte (`web-ext build` + `git archive`), determinístico (NFR-11) — teste do pacote
-- [ ] T-9.2 Teste do pacote: sem gancho de teste, sem URL remota, sem `eval` (NFR-2) — `make check`
-- [ ] T-9.3 Ícones finais (48, 96, 128 e SVG) e capturas para a loja — arquivos presentes e válidos
-- [ ] T-9.4 README completo (pt-BR e en), CLAUDE.md, `docs/` (arquitetura, privacidade, ficha da loja, notas para o revisor da AMO) — links e comandos verificados
-- [ ] T-9.5 Relatório de licenças das dependências (NFR-13) — `make licenses`
-- [ ] T-9.6 CI completo, release por tag (workflow que anexa o `.xpi` e o zip), comando `release` — workflow validado por `act` ou revisão
-- [ ] T-9.7 Remover `base.js` (histórico preserva) e checar referências — `git grep base.js`
-- [ ] T-9.8 Proposta final de publicação (GitHub, `web-ext sign`/AMO, ficha, declarações) ao dono — documento entregue
+- [x] T-9.1 `make package`: `.xpi` e zip do fonte (`web-ext build` + `git archive`), determinístico (NFR-11) — teste do pacote
+- [x] T-9.2 Teste do pacote: sem gancho de teste, sem URL remota, sem `eval` (NFR-2) — `make check`
+- [x] T-9.3 Ícones finais (48, 96, 128 e SVG) e capturas para a loja — arquivos presentes e válidos
+- [x] T-9.4 README completo (pt-BR e en), CLAUDE.md, `docs/` (arquitetura, privacidade, ficha da loja, notas para o revisor da AMO) — links e comandos verificados
+- [x] T-9.5 Relatório de licenças das dependências (NFR-13) — `make licenses`
+- [x] T-9.6 CI completo, release por tag (workflow que anexa o `.xpi` e o zip), comando `release` — workflow validado por `act` ou revisão
+- [x] T-9.7 Remover `base.js` (histórico preserva) e checar referências — `git grep base.js`
+- [x] T-9.8 Proposta final de publicação (GitHub, `web-ext sign`/AMO, ficha, declarações) ao dono — documento entregue
 
 ### Assumptions & open questions
 

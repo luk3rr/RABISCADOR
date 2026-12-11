@@ -5,10 +5,10 @@
   "version": "0.0.0",
   "description": "__MSG_ext_description__",
   "default_locale": "en",
-  "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
+  "icons": { "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png" },
   "action": {
     "default_title": "__MSG_action_title__",
-    "default_icon": "icons/icon.svg"
+    "default_icon": { "48": "icons/icon-48.png", "96": "icons/icon-96.png" }
   },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "background": { "scripts": ["background.js"] },

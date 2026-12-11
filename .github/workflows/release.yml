@@ -1,0 +1,36 @@
+# Filename: release.yml
+# Created on: December 11, 2026
+# Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+
+# On a version tag: build the .xpi and the AMO source zip and attach them to a GitHub release.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: make install
+      - name: The tag must match package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: make check
+      - run: make package
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            web-ext-artifacts/*.xpi
+            web-ext-artifacts/*-source.zip
+          generate_release_notes: true

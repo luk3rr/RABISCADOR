@@ -5,5 +5,4 @@ web-ext-artifacts/
 node_modules/
 pnpm-lock.yaml
 LICENSE
-base.js
 .aidlc/

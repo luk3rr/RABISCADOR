@@ -6,7 +6,7 @@
 PNPM ?= pnpm
 WEB_EXT := $(PNPM) exec web-ext
 
-.PHONY: help test-android install install-hooks fmt format-check lint typecheck headers test coverage build build-test \
+.PHONY: help test-android licenses install install-hooks fmt format-check lint typecheck headers test coverage build build-test \
         lint-ext check pre-commit package run test-firefox clean
 
 help: ## Show the available commands
@@ -54,17 +54,21 @@ check: headers format-check lint typecheck coverage lint-ext ## Headers, format,
 
 pre-commit: headers format-check lint typecheck test ## Quick checks run by the git pre-commit hook
 
-package: build ## Build the .xpi into web-ext-artifacts/
+package: build ## Build the .xpi and the AMO source zip into web-ext-artifacts/
 	$(WEB_EXT) build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest \
 		--filename "rabiscador-{version}.xpi"
 	@ls web-ext-artifacts/*.xpi
 	scripts/check-package.sh
+	scripts/source-zip.sh
 
 run: build ## Run Firefox with the extension in a throwaway profile
 	$(WEB_EXT) run --source-dir dist --no-config-discovery --start-url about:debugging
 
 test-firefox: build-test ## Run the WebDriver tests in a real Firefox (throwaway profile)
 	$(PNPM) exec vitest run --config vitest.e2e.config.ts
+
+licenses: ## List the licenses of the development dependencies (nothing third-party is shipped)
+	$(PNPM) licenses list
 
 test-android: build ## Run the pen/touch script on a running Android emulator or device (adb)
 	scripts/test-android.sh
