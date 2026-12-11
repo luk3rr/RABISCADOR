@@ -103,5 +103,26 @@
   },
   "action_delete": {
     "message": "Delete selected shape"
+  },
+  "action_shot_visible": {
+    "message": "Screenshot of the visible area"
+  },
+  "action_shot_full": {
+    "message": "Screenshot of the whole page"
+  },
+  "shot_working": {
+    "message": "Generating the image…"
+  },
+  "shot_saved": {
+    "message": "Saved $1"
+  },
+  "shot_truncated": {
+    "message": "Saved $1 (the page is very tall, so only its top part is included)"
+  },
+  "shot_fallback": {
+    "message": "Saved $1 (the whole page cannot be captured here, so this is the visible area)"
+  },
+  "shot_failed": {
+    "message": "Could not take the screenshot of this page"
   }
 }

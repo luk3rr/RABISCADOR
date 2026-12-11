@@ -13,7 +13,12 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       // The pure core is measured; the DOM glue is covered by happy-dom and Firefox tests (M-1).
-      include: ['src/core/**', 'src/shared/**', 'src/background/activate.ts'],
+      include: [
+        'src/core/**',
+        'src/shared/**',
+        'src/background/activate.ts',
+        'src/background/capture.ts',
+      ],
       thresholds: { lines: 80, functions: 80 },
     },
   },

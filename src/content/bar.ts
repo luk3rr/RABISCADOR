@@ -16,6 +16,7 @@ export interface BarActions {
   redo(): void;
   clear(): void;
   deleteSelected(): void;
+  screenshot(kind: 'visible' | 'full'): void;
   togglePause(): void;
   close(): void;
 }
@@ -74,6 +75,11 @@ input[type=range] { width: 100%; min-height: 32px; }
 input[type=color] { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
 select { min-height: 36px; font: inherit; }
 .pen { font-size: 12px; opacity: .8; }
+.toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 2147483647;
+  max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #202124; color: #fff;
+  font: 14px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.toast.error { background: #b3261e; }
+.toast[hidden] { display: none; }
 `;
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -110,6 +116,8 @@ export class Bar {
   private readonly forcePen: HTMLInputElement;
   private readonly toolsAndMore: HTMLElement[] = [];
   private minimized = false;
+  private readonly toastBox: HTMLElement;
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly doc: Document,
@@ -167,6 +175,12 @@ export class Bar {
       actions.deleteSelected();
     });
     this.deleteBtn.hidden = true;
+    const shotBtn = button(t('action_shot_visible'), '📷', () => {
+      actions.screenshot('visible');
+    });
+    const fullBtn = button(t('action_shot_full'), '🖼', () => {
+      actions.screenshot('full');
+    });
     this.pauseBtn = button(t('action_pause'), '✋', () => {
       actions.togglePause();
     });
@@ -193,6 +207,8 @@ export class Bar {
       this.deleteBtn,
       clearBtn,
       this.pauseBtn,
+      shotBtn,
+      fullBtn,
       this.settingsBtn,
     );
     this.toolsAndMore.push(tools, colors, actionGroup, this.penNote);
@@ -233,7 +249,9 @@ export class Bar {
     });
     this.panel.append(make(d, 'label', { class: 'plain' }, t('set_forcepen'), this.forcePen));
 
-    root.append(make(d, 'style', {}, STYLE), this.panel, this.bar);
+    this.toastBox = make(d, 'div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
+    this.toastBox.hidden = true;
+    root.append(make(d, 'style', {}, STYLE), this.panel, this.bar, this.toastBox);
   }
 
   private settingsSnapshot: Settings | null = null;
@@ -273,6 +291,20 @@ export class Bar {
       this.actions.update({ alphas: { ...s.alphas, [group]: value / 100 } });
     else if (key === 'glow') this.actions.update({ glow: value });
     else this.actions.update({ seconds: value });
+  }
+
+  /** Shows a short message above the bar; errors stay longer. */
+  toast(text: string, error = false): void {
+    clearTimeout(this.toastTimer);
+    this.toastBox.textContent = text;
+    this.toastBox.classList.toggle('error', error);
+    this.toastBox.hidden = false;
+    this.toastTimer = setTimeout(
+      () => {
+        this.toastBox.hidden = true;
+      },
+      error ? 5000 : 2200,
+    );
   }
 
   setMinimized(value: boolean): void {

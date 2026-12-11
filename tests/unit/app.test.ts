@@ -155,4 +155,25 @@ describe('App (settings and keyboard)', () => {
     key({ key: 'z', ctrlKey: true, shiftKey: true });
     expect(app.engine.scene.size).toBe(1);
   });
+
+  it('swallows the click after a stroke, but not the one of its own download link', () => {
+    const app = makeOverlay();
+    app.toggle();
+    document.body.dispatchEvent(
+      pointer('pointerdown', { pointerType: 'pen', clientX: 5, clientY: 5 }),
+    );
+    document.body.dispatchEvent(
+      pointer('pointermove', { pointerType: 'pen', clientX: 60, clientY: 60 }),
+    );
+    document.body.dispatchEvent(pointer('pointerup', { pointerType: 'pen' }));
+    const page = new MouseEvent('click', { bubbles: true, cancelable: true });
+    document.body.dispatchEvent(page);
+    expect(page.defaultPrevented).toBe(true);
+    const link = document.createElement('a');
+    link.setAttribute('data-rabiscador', 'download');
+    document.body.append(link);
+    const own = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(own);
+    expect(own.defaultPrevented).toBe(false);
+  });
 });

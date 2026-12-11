@@ -85,11 +85,11 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-6 — Screenshot
 
-- [ ] T-6.1 `capture-visible` no background e ocultar a barra no content (FR-15) — `browser` simulado
-- [ ] T-6.2 Nome do arquivo, PNG e download sem permissão extra (FR-15) — teste unitário
-- [ ] T-6.3 Spike `captureTab` com `rect` no Firefox desktop e Android; decidir caminho (FR-16) — registro em `docs/`
-- [ ] T-6.4 Página inteira: costura (ou `rect`), limite de memória, fallback com aviso (FR-16) — teste da costura
-- [ ] T-6.5 Integração Firefox: o PNG inclui os traços e não a barra (FR-15) — suíte `test-firefox`
+- [x] T-6.1 `capture-visible` no background e ocultar a barra no content (FR-15) — `browser` simulado
+- [x] T-6.2 Nome do arquivo, PNG e download sem permissão extra (FR-15) — teste unitário
+- [x] T-6.3 Spike `captureTab` com `rect` no Firefox desktop e Android; decidir caminho (FR-16) — registro em `docs/`
+- [x] T-6.4 Página inteira: `captureTab` com `rect` + desenhos por cima (sem costura; no Android cai no fallback), limite de memória, fallback com aviso (FR-16) — teste da costura
+- [x] T-6.5 Integração Firefox: o PNG inclui os traços e não a barra (FR-15) — suíte `test-firefox`
 
 ### UNIT-7 — Persistence and options
 

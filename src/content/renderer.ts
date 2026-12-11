@@ -6,7 +6,7 @@
 
 import { fadeFactor, isExpired } from '../core/fade';
 import type { Scene } from '../core/scene';
-import { anchorFromKey, type Item, type Rect } from '../core/types';
+import { anchorFromKey, anchorKey, type Item, type Rect } from '../core/types';
 import { frameOf, type Frame } from './anchor';
 import { drawItem } from './draw';
 
@@ -63,6 +63,35 @@ export class Renderer {
     this.mounted = true;
     this.doc.documentElement.append(this.fixed, this.live);
     this.resize();
+  }
+
+  /** Hides the canvases (or only the live one) while a screenshot is taken. */
+  setHidden(hidden: { readonly fixed: boolean; readonly live: boolean }): void {
+    this.fixed.style.visibility = hidden.fixed ? 'hidden' : 'visible';
+    this.live.style.visibility = hidden.live ? 'hidden' : 'visible';
+  }
+
+  /**
+   * Paints every item in page coordinates onto `ctx` (a canvas covering the whole document, at
+   * `ratio` device pixels per CSS pixel), for full-page screenshots.
+   */
+  paintPage(ctx: CanvasRenderingContext2D, ratio: number): void {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const sx = this.win.scrollX;
+    const sy = this.win.scrollY;
+    for (const key of this.scene.anchorKeys()) {
+      const frame = this.frameLookup(anchorFromKey(key));
+      if (!frame) continue;
+      const pageFrame: Frame = {
+        origin: [frame.origin[0] + sx, frame.origin[1] + sy],
+        clip: frame.clip && { ...frame.clip, x: frame.clip.x + sx, y: frame.clip.y + sy },
+      };
+      for (const item of this.scene.list()) {
+        if (anchorKey(item.anchor) !== key) continue;
+        if (item.expiresAt !== undefined && isExpired(this.now(), item.expiresAt)) continue;
+        drawItem(ctx, item, pageFrame, 1, ratio);
+      }
+    }
   }
 
   unmount(): void {

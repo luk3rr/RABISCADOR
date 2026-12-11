@@ -39,6 +39,7 @@ beforeEach(() => {
     redo: vi.fn(),
     clear: vi.fn(),
     deleteSelected: vi.fn(),
+    screenshot: vi.fn(),
     togglePause: vi.fn(),
     close: vi.fn(),
   };

@@ -44,7 +44,9 @@ const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 const manifest = JSON.parse(await readFile(resolve(root, 'src/manifest.json'), 'utf8'));
 manifest.version = pkg.version;
 if (isTest) {
-  manifest.host_permissions = ['http://127.0.0.1/*'];
+  // WebDriver cannot click the toolbar button, so the test build holds the access that
+  // `activeTab` gives the published one after a click (needed by tabs.capture*).
+  manifest.host_permissions = ['<all_urls>'];
   manifest.content_scripts = [
     {
       matches: ['http://127.0.0.1/*'],

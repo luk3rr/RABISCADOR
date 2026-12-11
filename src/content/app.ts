@@ -7,10 +7,13 @@
 import { createIdGenerator } from '../core/ids';
 import { Scene } from '../core/scene';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/settings';
+import { t } from '../shared/i18n';
+import type { CaptureMessage, CaptureResponse } from '../shared/messages';
 import { Bar } from './bar';
 import { Engine, type PointerSample } from './engine';
 import { PointerWiring } from './pointer';
 import { Renderer } from './renderer';
+import { Screenshotter, downloadBlob, type ScreenshotKind } from './screenshot';
 import { nullSettingsStore, type SettingsStore } from './settings-store';
 
 const HOST_ID = 'rabiscador-host';
@@ -28,6 +31,9 @@ export class App {
   private readonly wiring: PointerWiring;
   private active = false;
   private resizeObserver: ResizeObserver | null = null;
+  /** Test hook: receives every screenshot taken (never set in the published build). */
+  onScreenshot: ((blob: Blob) => void) | null = null;
+  private readonly screenshotter: Screenshotter;
   private loaded = false;
   /** Changes made before the stored settings arrived; they win over the stored values. */
   private pending: Partial<Settings> = {};
@@ -36,6 +42,8 @@ export class App {
     private readonly doc: Document,
     private readonly win: Window,
     private readonly store: SettingsStore = nullSettingsStore,
+    send: (message: CaptureMessage) => Promise<CaptureResponse> = () =>
+      Promise.resolve({ ok: false, error: 'capture is not available' }),
   ) {
     const scene = new Scene();
     this.renderer = new Renderer(doc, win, scene);
@@ -60,6 +68,9 @@ export class App {
       deleteSelected: () => {
         this.engine.deleteSelected();
       },
+      screenshot: (kind) => {
+        void this.takeScreenshot(kind);
+      },
       togglePause: () => {
         this.engine.paused = !this.engine.paused;
         this.refresh();
@@ -80,6 +91,20 @@ export class App {
       onChange: () => {
         this.refresh();
       },
+    });
+    this.screenshotter = new Screenshotter({
+      doc,
+      win,
+      renderer: this.renderer,
+      setBarHidden: (hidden) => {
+        this.host.style.display = hidden ? 'none' : '';
+      },
+      send,
+      deliver: (blob, name) => {
+        this.onScreenshot?.(blob);
+        downloadBlob(doc, blob, name);
+      },
+      now: () => new Date(),
     });
     this.wiring = new PointerWiring(
       doc,
@@ -112,6 +137,17 @@ export class App {
 
   getSettings(): Settings {
     return this.settings;
+  }
+
+  /** Takes a screenshot and tells the user how it went. */
+  async takeScreenshot(kind: ScreenshotKind): Promise<void> {
+    if (this.screenshotter.working) return;
+    this.bar.toast(t('shot_working'));
+    const outcome = await this.screenshotter.capture(kind);
+    if (outcome.status === 'failed') {
+      this.host.dataset['lastError'] = outcome.reason;
+      this.bar.toast(t('shot_failed'), true);
+    } else this.bar.toast(t(`shot_${outcome.status}`, outcome.name));
   }
 
   private apply(partial: Partial<Settings>): void {

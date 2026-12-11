@@ -20,3 +20,40 @@ document.addEventListener('rabiscador-test-settings', (event) => {
 
 // Tells the test that the hook is listening (a toggle sent earlier would be lost).
 document.documentElement.dataset['rabiscadorHook'] = '1';
+
+/**
+ * Summarizes every screenshot into `data-rabiscador-shot` (JSON): its size, how many pixels have
+ * the test ink color #e53935, and how many pixels of its bottom 80 CSS px are not white (the bar
+ * would show there).
+ */
+if (globalThis.__rabiscador) {
+  globalThis.__rabiscador.onScreenshot = (blob) => {
+    void createImageBitmap(blob).then((bitmap) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(bitmap, 0, 0);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const stripFrom = canvas.height - Math.round(80 * (window.devicePixelRatio || 1));
+      let ink = 0;
+      let bottomNonWhite = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i] ?? 0;
+        const g = data[i + 1] ?? 0;
+        const b = data[i + 2] ?? 0;
+        if (r === 229 && g === 57 && b === 53) ink++;
+        const y = Math.floor(i / 4 / canvas.width);
+        if (y >= stripFrom && (r < 250 || g < 250 || b < 250)) bottomNonWhite++;
+      }
+      document.documentElement.dataset['rabiscadorShot'] = JSON.stringify({
+        w: canvas.width,
+        h: canvas.height,
+        ink,
+        bottomNonWhite,
+        type: blob.type,
+      });
+    });
+  };
+}

@@ -33,6 +33,8 @@ export interface PointerStep {
 export interface Harness {
   driver: WebDriver;
   baseUrl: string;
+  /** Where Firefox saves downloads (a throwaway folder, removed on close). */
+  downloadDir: string;
   /** Runs a pointer action sequence with the given pointer type. */
   perform(kind: PointerKind, steps: PointerStep[]): Promise<void>;
   /** Draws a straight segment with the given pointer (down, a few moves, up). */
@@ -117,9 +119,15 @@ export async function startHarness(): Promise<Harness> {
   // Chrome-privileged scripts send real pen events, which WebDriver actions cannot (see docs).
   process.env['MOZ_REMOTE_ALLOW_SYSTEM_ACCESS'] = '1';
   const profileDir = makeThrowawayProfileDir();
+  const downloadDir = join(profileDir, 'downloads');
+  mkdirSync(downloadDir, { recursive: true });
   const ffOptions = new firefox.Options();
   // Touch events are off on desktop builds without a touch screen; the tests need them.
   ffOptions.setPreference('dom.w3c_touch_events.enabled', 1);
+  ffOptions.setPreference('browser.download.folderList', 2);
+  ffOptions.setPreference('browser.download.dir', downloadDir);
+  ffOptions.setPreference('browser.download.useDownloadDir', true);
+  ffOptions.setPreference('browser.helperApps.neverAsk.saveToDisk', 'image/png');
   ffOptions.addArguments('-headless', '-profile', profileDir);
   const binary = process.env['FIREFOX_BIN'] ?? SNAP_FIREFOX;
   if (existsSync(binary)) ffOptions.setBinary(binary);
@@ -149,6 +157,7 @@ export async function startHarness(): Promise<Harness> {
   return {
     driver,
     baseUrl,
+    downloadDir,
     perform,
     async drag(kind, from, to, button = 0) {
       if (kind === 'pen') {

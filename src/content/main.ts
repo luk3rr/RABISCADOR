@@ -4,7 +4,7 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
-import { isToggleMessage, type ToggleResponse } from '../shared/messages';
+import { isToggleMessage, type CaptureResponse, type ToggleResponse } from '../shared/messages';
 import { App } from './app';
 import { browserSettingsStore } from './settings-store';
 
@@ -14,7 +14,12 @@ declare global {
 
 // The content script can be injected more than once; only the first run sets itself up.
 if (globalThis.__rabiscador === undefined) {
-  const overlay = new App(document, window, browserSettingsStore);
+  const overlay = new App(
+    document,
+    window,
+    browserSettingsStore,
+    (message) => browser.runtime.sendMessage(message) as Promise<CaptureResponse>,
+  );
   globalThis.__rabiscador = overlay;
   browser.runtime.onMessage.addListener((message: unknown): Promise<ToggleResponse> | undefined => {
     if (!isToggleMessage(message)) return undefined;

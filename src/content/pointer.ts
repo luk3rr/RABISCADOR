@@ -119,7 +119,8 @@ export class PointerWiring {
     };
     const recentStroke = (): boolean => this.now() - this.lastStrokeAt < CLICK_GUARD_MS;
     const onClick = (event: Event): void => {
-      if (recentStroke() && !fromBar(event)) {
+      const own = event.target instanceof Element && event.target.hasAttribute('data-rabiscador');
+      if (recentStroke() && !fromBar(event) && !own) {
         event.preventDefault();
         event.stopPropagation();
       }

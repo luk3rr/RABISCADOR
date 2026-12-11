@@ -103,5 +103,26 @@
   },
   "action_delete": {
     "message": "Apagar a forma selecionada"
+  },
+  "action_shot_visible": {
+    "message": "Screenshot da área visível"
+  },
+  "action_shot_full": {
+    "message": "Screenshot da página inteira"
+  },
+  "shot_working": {
+    "message": "Gerando a imagem…"
+  },
+  "shot_saved": {
+    "message": "Salvo: $1"
+  },
+  "shot_truncated": {
+    "message": "Salvo: $1 (a página é muito alta, então só a parte de cima foi incluída)"
+  },
+  "shot_fallback": {
+    "message": "Salvo: $1 (a página inteira não pode ser capturada aqui; esta é a área visível)"
+  },
+  "shot_failed": {
+    "message": "Não foi possível tirar o screenshot desta página"
   }
 }

@@ -14,7 +14,29 @@ export interface ToggleResponse {
   readonly active: boolean;
 }
 
-export type Message = ToggleMessage;
+/** Asks the background to capture the tab: its visible area, or `rect` of the page (CSS pixels). */
+export interface CaptureMessage {
+  readonly type: 'capture';
+  readonly rect?: {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly h: number;
+  };
+  readonly scale?: number;
+}
+
+export type CaptureResponse =
+  { readonly ok: true; readonly dataUrl: string } | { readonly ok: false; readonly error: string };
+
+export type Message = ToggleMessage | CaptureMessage;
+
+/** Narrows an unknown runtime message to a {@link CaptureMessage}. */
+export function isCaptureMessage(value: unknown): value is CaptureMessage {
+  return (
+    typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'capture'
+  );
+}
 
 /** Narrows an unknown runtime message to a {@link ToggleMessage}. */
 export function isToggleMessage(value: unknown): value is ToggleMessage {

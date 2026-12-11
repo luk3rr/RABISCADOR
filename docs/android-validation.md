@@ -30,3 +30,22 @@ viable. The emulator injects a generic stylus; a real S Pen (and its button, rep
   pointers ("Unimplemented pointerMove for pointerType pen") and `windowUtils.sendNativePenInput`
   crashes Firefox on Linux. The end-to-end tests therefore synthesize `PointerEvent`s with
   `pointerType: "pen"` for pen cases, and rely on the Android check above for the real pen pipeline.
+
+## Screenshots (UNIT-6, spike T-6.3)
+
+Date: 2026-12-11. Firefox 159 desktop (WebDriver) and Firefox for Android 162 (emulator).
+
+| Check                                             | Desktop 159                                    | Android 162 (emulator)                                   |
+| ------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| `tabs.captureVisibleTab` after the toolbar action | Works                                          | Works (PNG saved to Downloads, 35 kB)                    |
+| `tabs.captureTab` with `rect` beyond the viewport | Works (a 1366x3040 PNG of a 3040 px tall page) | Not available: the full-page button saved the same 35 kB |
+| Download through a temporary `<a download>` link  | Works (file lands in the configured folder)    | Works (Firefox asks "Download file?" first)              |
+
+Decision: full-page capture asks the browser for the whole document area with `captureTab`
+(`rect`) and paints the drawings on top in page coordinates, because the on-screen canvas only
+covers the viewport. When the browser refuses, the extension falls back to the visible area and
+tells the user (toast `shot_fallback`). On Android that is the path taken, so the full-page button
+there saves the visible area. No stitching code was needed.
+
+Desktop tests use a test build with `<all_urls>` because WebDriver cannot click the toolbar
+button; the published build relies on `activeTab`, which was exercised for real on Android.
