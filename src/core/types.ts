@@ -58,3 +58,8 @@ export type Item = FreehandItem | ShapeItem;
 export function anchorKey(anchor: Anchor): string {
   return anchor.kind === 'page' ? 'page' : `box:${anchor.selector}`;
 }
+
+/** The inverse of {@link anchorKey}. */
+export function anchorFromKey(key: string): Anchor {
+  return key.startsWith('box:') ? { kind: 'box', selector: key.slice(4) } : { kind: 'page' };
+}

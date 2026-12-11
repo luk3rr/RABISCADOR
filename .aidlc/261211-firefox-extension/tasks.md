@@ -57,14 +57,14 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-3 — Drawing engine
 
-- [ ] T-3.1 `content/anchor` (página, caixa rolável, iframe de mesma origem, shadow DOM) e transformação de coordenadas (FR-12) — happy-dom e integração com página de caixa rolável
-- [ ] T-3.2 `content/renderer` (canvas fixo e vivo, DPR, redimensionar, recorte por viewport, glow, `mix-blend-mode`) (FR-3, FR-4, NFR-4) — teste de desempenho de 2.000 traços ≤ 16 ms p95
-- [ ] T-3.3 `content/pointer` (eventos capturados, coalescidos, classificador, cancelamento com 2 ponteiros, `touch-action`, engolir clique, contexto) (FR-3, FR-10, FR-11) — happy-dom
-- [ ] T-3.4 Formas por arrasto (FR-5) e marca-texto (FR-4) — integração Firefox: forma ocupa a caixa AB
-- [ ] T-3.5 Borracha: ferramenta e botão da caneta (`buttons & (2|32)`), enquanto pressionado (FR-7) — happy-dom e Firefox com ação pen e botão
-- [ ] T-3.6 Tinta temporária com fade fora do histórico (FR-9) — relógio simulado e Firefox
-- [ ] T-3.7 Indicador de caneta e contingência (FR-18) — happy-dom
-- [ ] T-3.8 Integração Firefox: pen, touch e mouse nos dois modos; a página rola com dedo no modo "só caneta" (FR-10, FR-11) — suíte `test-firefox`
+- [x] T-3.1 `content/anchor` (página, caixa rolável, iframe de mesma origem, shadow DOM) e transformação de coordenadas (FR-12) — happy-dom e integração com página de caixa rolável
+- [x] T-3.2 `content/renderer` (canvas fixo e vivo, DPR, redimensionar, recorte por viewport, glow, `mix-blend-mode`) (FR-3, FR-4, NFR-4) — teste de desempenho de 2.000 traços ≤ 16 ms p95
+- [x] T-3.3 `content/pointer` (eventos capturados, coalescidos, classificador, cancelamento com 2 ponteiros, `touch-action`, engolir clique, contexto) (FR-3, FR-10, FR-11) — happy-dom
+- [x] T-3.4 Formas por arrasto (FR-5) e marca-texto (FR-4) — integração Firefox: forma ocupa a caixa AB
+- [x] T-3.5 Borracha: ferramenta e botão da caneta (`buttons & (2|32)`), enquanto pressionado (FR-7) — happy-dom e Firefox com ação pen e botão
+- [x] T-3.6 Tinta temporária com fade fora do histórico (FR-9) — relógio simulado e Firefox
+- [x] T-3.7 Indicador de caneta e contingência (FR-18) — happy-dom (estado `penSeen`/`mode` no host e `forcePen` testados; o indicador visual final entra na barra da UNIT-4)
+- [x] T-3.8 Integração Firefox: pen, touch e mouse nos dois modos; a página rola com dedo no modo "só caneta" (FR-10, FR-11) — suíte `test-firefox`
 
 ### UNIT-4 — Toolbar and settings UI
 

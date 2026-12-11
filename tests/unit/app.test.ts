@@ -5,17 +5,23 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Overlay } from '../../src/content/overlay';
+import { App } from '../../src/content/app';
 
 function pointer(type: string, init: PointerEventInit & { pointerType: string }): PointerEvent {
-  return new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, ...init });
+  return new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    isPrimary: true,
+    ...init,
+  });
 }
 
-const created: Overlay[] = [];
+const created: App[] = [];
 
 /** Creates an overlay that is turned off after the test, since listeners live on the document. */
-function makeOverlay(): Overlay {
-  const overlay = new Overlay(document);
+function makeOverlay(): App {
+  const overlay = new App(document, window);
   created.push(overlay);
   return overlay;
 }
@@ -30,7 +36,7 @@ beforeEach(() => {
   document.documentElement.removeAttribute('style');
 });
 
-describe('Overlay (walking skeleton)', () => {
+describe('App (input wiring)', () => {
   it('adds the canvas and the host when turned on and removes them when turned off', () => {
     const overlay = makeOverlay();
     expect(overlay.toggle()).toBe(true);
@@ -52,12 +58,13 @@ describe('Overlay (walking skeleton)', () => {
     }
   });
 
-  it('prevents the default of a stroke so the page does not scroll', () => {
+  it('prevents the default of a moving stroke so the page does not scroll', () => {
     const overlay = makeOverlay();
     overlay.toggle();
     const down = pointer('pointerdown', { pointerType: 'pen', clientX: 1, clientY: 1 });
     document.body.dispatchEvent(down);
-    expect(down.defaultPrevented).toBe(true);
+    // The press itself stays unprevented so a tap still clicks; only the stroke holds the page.
+    expect(down.defaultPrevented).toBe(false);
     const move = pointer('pointermove', { pointerType: 'pen', clientX: 9, clientY: 9 });
     document.body.dispatchEvent(move);
     expect(move.defaultPrevented).toBe(true);

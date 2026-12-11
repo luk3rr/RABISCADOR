@@ -11,3 +11,12 @@
 document.addEventListener('rabiscador-test-toggle', () => {
   globalThis.__rabiscador?.toggle();
 });
+
+/** Applies settings given as a JSON string (a string crosses the page/content-script boundary). */
+document.addEventListener('rabiscador-test-settings', (event) => {
+  const detail: unknown = (event as CustomEvent<unknown>).detail;
+  if (typeof detail === 'string') globalThis.__rabiscador?.setSettings(JSON.parse(detail));
+});
+
+// Tells the test that the hook is listening (a toggle sent earlier would be lost).
+document.documentElement.dataset['rabiscadorHook'] = '1';

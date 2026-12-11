@@ -48,9 +48,10 @@ describe('walking skeleton (FR-1)', () => {
     ['mouse', 300],
     ['touch', 400],
   ] as const)('draws a line with the %s pointer', async (kind, y) => {
+    await h.settings({ inputMode: 'penAndFinger' });
     const before = await inkPixels();
     await h.drag(kind, [100, y], [300, y + 60]);
-    expect(await inkPixels()).toBeGreaterThan(before);
+    await h.driver.wait(async () => (await inkPixels()) > before, 5000);
     const seen = await h.driver.executeScript<string>(
       "return document.getElementById('rabiscador-host').dataset.lastPointerType",
     );

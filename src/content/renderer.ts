@@ -1,0 +1,157 @@
+/*
+ * Filename: src/content/renderer.ts
+ * Created on: December 11, 2026
+ * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+ */
+
+import { fadeFactor, isExpired } from '../core/fade';
+import type { Scene } from '../core/scene';
+import { anchorFromKey, type Item, type Rect } from '../core/types';
+import { frameOf, type Frame } from './anchor';
+import { drawItem } from './draw';
+
+const Z_INDEX = '2147483646';
+
+function makeCanvas(doc: Document): HTMLCanvasElement {
+  const canvas = doc.createElement('canvas');
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '100vw',
+    height: '100vh',
+    pointerEvents: 'none',
+    zIndex: Z_INDEX,
+  });
+  return canvas;
+}
+
+/**
+ * Paints the scene on two stacked canvases: a "fixed" one with the committed items (redrawn on
+ * scroll, resize and scene changes, only for what is in view) and a "live" one with the stroke in
+ * progress and the selection, so a moving pen never repaints the committed drawing (ADR-3).
+ */
+export class Renderer {
+  readonly fixed: HTMLCanvasElement;
+  readonly live: HTMLCanvasElement;
+  private fixedPending = false;
+  private livePending = false;
+  private ratio = 1;
+  private mounted = false;
+  /** Draws extra content on the live layer, with the context already scaled to CSS pixels. */
+  liveOverlay: ((ctx: CanvasRenderingContext2D, frameFor: FrameLookup) => void) | null = null;
+  /** Items shown on the live layer in addition to the overlay (the stroke being drawn). */
+  drafts: readonly Item[] = [];
+  /** Called after temporary items expired and were removed from the scene. */
+  onExpired: (() => void) | null = null;
+
+  constructor(
+    private readonly doc: Document,
+    private readonly win: Window,
+    private readonly scene: Scene,
+    private readonly now: () => number = () => Date.now(),
+    private readonly schedule: (callback: () => void) => void = (cb) => {
+      win.requestAnimationFrame(cb);
+    },
+  ) {
+    this.fixed = makeCanvas(doc);
+    this.live = makeCanvas(doc);
+  }
+
+  mount(): void {
+    if (this.mounted) return;
+    this.mounted = true;
+    this.doc.documentElement.append(this.fixed, this.live);
+    this.resize();
+  }
+
+  unmount(): void {
+    this.mounted = false;
+    this.fixed.remove();
+    this.live.remove();
+  }
+
+  resize(): void {
+    this.ratio = this.win.devicePixelRatio || 1;
+    for (const canvas of [this.fixed, this.live]) {
+      canvas.width = Math.round(this.win.innerWidth * this.ratio);
+      canvas.height = Math.round(this.win.innerHeight * this.ratio);
+    }
+    this.invalidate();
+    this.invalidateLive();
+  }
+
+  invalidate(): void {
+    if (this.fixedPending) return;
+    this.fixedPending = true;
+    this.schedule(() => {
+      this.fixedPending = false;
+      this.paintFixed();
+    });
+  }
+
+  invalidateLive(): void {
+    if (this.livePending) return;
+    this.livePending = true;
+    this.schedule(() => {
+      this.livePending = false;
+      this.paintLive();
+    });
+  }
+
+  /** Visible area of a frame in that frame's own coordinates. */
+  private viewIn(frame: Frame): Rect {
+    return {
+      x: -frame.origin[0],
+      y: -frame.origin[1],
+      w: this.win.innerWidth,
+      h: this.win.innerHeight,
+    };
+  }
+
+  private frameLookup: FrameLookup = (anchor) => frameOf(this.win, this.doc, anchor);
+
+  private paintFixed(): void {
+    const ctx = this.fixed.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.fixed.width, this.fixed.height);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    const now = this.now();
+    let animate = false;
+    let expired = false;
+    for (const key of this.scene.anchorKeys()) {
+      const frame = this.frameLookup(anchorFromKey(key));
+      if (!frame) continue;
+      for (const item of this.scene.query(key, this.viewIn(frame))) {
+        if (item.expiresAt !== undefined) {
+          if (isExpired(now, item.expiresAt)) {
+            this.scene.remove(item.id);
+            expired = true;
+            continue;
+          }
+          animate = true;
+        }
+        const factor = item.expiresAt === undefined ? 1 : fadeFactor(now, item.expiresAt);
+        drawItem(ctx, item, frame, factor, this.ratio);
+      }
+    }
+    if (animate) this.invalidate();
+    if (expired) this.onExpired?.();
+  }
+
+  private paintLive(): void {
+    const ctx = this.live.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.live.width, this.live.height);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    for (const item of this.drafts) {
+      const frame = this.frameLookup(item.anchor);
+      if (frame) drawItem(ctx, item, frame, 1, this.ratio);
+    }
+    this.liveOverlay?.(ctx, this.frameLookup);
+  }
+}
+
+export type FrameLookup = (anchor: Item['anchor']) => Frame | null;

@@ -5,15 +5,15 @@
  */
 
 import { isToggleMessage, type ToggleResponse } from '../shared/messages';
-import { Overlay } from './overlay';
+import { App } from './app';
 
 declare global {
-  var __rabiscador: Overlay | undefined;
+  var __rabiscador: App | undefined;
 }
 
 // The content script can be injected more than once; only the first run sets itself up.
 if (globalThis.__rabiscador === undefined) {
-  const overlay = new Overlay(document);
+  const overlay = new App(document, window);
   globalThis.__rabiscador = overlay;
   browser.runtime.onMessage.addListener((message: unknown): Promise<ToggleResponse> | undefined => {
     if (!isToggleMessage(message)) return undefined;

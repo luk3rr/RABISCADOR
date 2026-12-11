@@ -44,6 +44,12 @@ export interface Harness {
   ): Promise<void>;
   /** Asks the test hook to toggle the extension and waits for the UI to match. */
   toggle(): Promise<void>;
+  /** Applies a partial settings object through the test hook. */
+  settings(partial: Record<string, unknown>): Promise<void>;
+  /** Number of items in the scene, as published by the host element. */
+  items(): Promise<number>;
+  /** Non-transparent pixels in the live and fixed canvases (-1 when there is no canvas). */
+  ink(): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -168,9 +174,39 @@ export async function startHarness(): Promise<Harness> {
       await perform(kind, steps);
     },
     async toggle() {
+      await driver.wait(
+        async () =>
+          await driver.executeScript<boolean>(
+            "return document.documentElement.dataset.rabiscadorHook === '1'",
+          ),
+        10000,
+      );
       await driver.executeScript(
         "document.dispatchEvent(new CustomEvent('rabiscador-test-toggle'))",
       );
+    },
+    async settings(partial) {
+      await driver.executeScript(
+        "document.dispatchEvent(new CustomEvent('rabiscador-test-settings', { detail: arguments[0] }))",
+        JSON.stringify(partial),
+      );
+    },
+    async items() {
+      return driver.executeScript<number>(
+        "const h = document.getElementById('rabiscador-host'); return h ? Number(h.dataset.items || 0) : -1",
+      );
+    },
+    async ink() {
+      return driver.executeScript<number>(`
+        const cs = document.querySelectorAll('canvas');
+        if (!cs.length) return -1;
+        let n = 0;
+        for (const c of cs) {
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+        }
+        return n;
+      `);
     },
     async close() {
       await driver.quit();

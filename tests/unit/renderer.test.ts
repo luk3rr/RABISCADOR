@@ -1,0 +1,112 @@
+/*
+ * Filename: tests/unit/renderer.test.ts
+ * Created on: December 11, 2026
+ * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Scene } from '../../src/core/scene';
+import type { FreehandItem, Item } from '../../src/core/types';
+import { Renderer } from '../../src/content/renderer';
+
+const calls: string[] = [];
+let queue: (() => void)[] = [];
+
+/** Runs the paints requested so far, once (an animation asking for another frame waits). */
+function flush(): void {
+  const run = queue;
+  queue = [];
+  for (const cb of run) cb();
+}
+
+/** A recording 2D context: counts what the renderer asks for without a real canvas. */
+function fakeContext(): CanvasRenderingContext2D {
+  return new Proxy({} as CanvasRenderingContext2D, {
+    get: (_target, name: string) => () => {
+      calls.push(name);
+    },
+    set: () => true,
+  });
+}
+
+function stroke(id: string, x: number, y: number, extra: Partial<FreehandItem> = {}): Item {
+  const points = Array.from({ length: 50 }, (_, i): [number, number] => [x + i, y + (i % 7)]);
+  return {
+    id,
+    kind: 'freehand',
+    anchor: { kind: 'page' },
+    style: { color: '#000000', width: 3, alpha: 1, glow: 0 },
+    points,
+    ...extra,
+  };
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  queue = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
+    fakeContext()) as never);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function make(scene: Scene, now = (): number => 1000): Renderer {
+  return new Renderer(document, window, scene, now, (cb) => {
+    queue.push(cb);
+  });
+}
+
+describe('Renderer', () => {
+  it('mounts and unmounts two canvases', () => {
+    const renderer = make(new Scene());
+    renderer.mount();
+    expect(document.querySelectorAll('canvas')).toHaveLength(2);
+    renderer.unmount();
+    expect(document.querySelectorAll('canvas')).toHaveLength(0);
+  });
+
+  it('paints only the items that are in view', () => {
+    const scene = new Scene();
+    scene.add(stroke('in', 10, 10));
+    scene.add(stroke('out', 10, 50_000));
+    const renderer = make(scene);
+    renderer.mount();
+    flush();
+    calls.length = 0;
+    renderer.invalidate();
+    flush();
+    expect(calls.filter((c) => c === 'stroke')).toHaveLength(1);
+  });
+
+  it('drops expired temporary items and reports it', () => {
+    const scene = new Scene();
+    scene.add(stroke('gone', 10, 10, { expiresAt: 500 }));
+    scene.add(stroke('fading', 20, 20, { expiresAt: 100_000 }));
+    const renderer = make(scene);
+    const onExpired = vi.fn();
+    renderer.onExpired = onExpired;
+    renderer.mount();
+    renderer.invalidate();
+    flush();
+    expect(scene.list().map((i) => i.id)).toEqual(['fading']);
+    expect(onExpired).toHaveBeenCalled();
+  });
+
+  it('paints a frame with 2000 strokes in under 16 ms at the 95th percentile', () => {
+    const scene = new Scene();
+    for (let i = 0; i < 2000; i++) scene.add(stroke(`s${String(i)}`, (i % 40) * 30, i * 25));
+    const renderer = make(scene);
+    renderer.mount();
+    const times: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      const start = performance.now();
+      renderer.invalidate();
+      flush();
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const p95 = times[Math.floor(times.length * 0.95)] ?? Infinity;
+    expect(p95).toBeLessThan(16);
+  });
+});
