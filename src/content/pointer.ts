@@ -90,6 +90,7 @@ export class PointerWiring {
         width: event.width,
         height: event.height,
         isPrimary: event.isPrimary,
+        shift: event.shiftKey,
         target: event.target instanceof Element ? event.target : null,
         frameElement: frame,
         trail: coalesced.map((e) => [e.clientX + o.x, e.clientY + o.y] as const),

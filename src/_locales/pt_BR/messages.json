@@ -97,5 +97,11 @@
   },
   "pen_none": {
     "message": "Nenhuma caneta detectada ainda"
+  },
+  "tool_select": {
+    "message": "Selecionar e editar formas"
+  },
+  "action_delete": {
+    "message": "Apagar a forma selecionada"
   }
 }

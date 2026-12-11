@@ -15,6 +15,7 @@ export interface BarActions {
   undo(): void;
   redo(): void;
   clear(): void;
+  deleteSelected(): void;
   togglePause(): void;
   close(): void;
 }
@@ -23,6 +24,8 @@ export interface BarActions {
 export interface BarState {
   readonly paused: boolean;
   readonly penSeen: boolean;
+  /** A shape is selected, so the delete button applies. */
+  readonly selected: boolean;
   readonly mode: 'penOnly' | 'penAndFinger';
 }
 
@@ -33,6 +36,7 @@ const TOOLS: readonly { tool: Tool; glyph: string }[] = [
   { tool: 'ellipse', glyph: '◯' },
   { tool: 'triangle', glyph: '△' },
   { tool: 'eraser', glyph: '⌫' },
+  { tool: 'select', glyph: '⬚' },
 ];
 
 const MODES: readonly InputModeSetting[] = ['auto', 'penOnly', 'penAndFinger'];
@@ -96,6 +100,7 @@ export class Bar {
   private readonly undoBtn: HTMLButtonElement;
   private readonly redoBtn: HTMLButtonElement;
   private readonly pauseBtn: HTMLButtonElement;
+  private readonly deleteBtn: HTMLButtonElement;
   private readonly minBtn: HTMLButtonElement;
   private readonly settingsBtn: HTMLButtonElement;
   private readonly penNote: HTMLElement;
@@ -158,6 +163,10 @@ export class Bar {
     const clearBtn = button(t('action_clear'), '🗑', () => {
       actions.clear();
     });
+    this.deleteBtn = button(t('action_delete'), '⌦', () => {
+      actions.deleteSelected();
+    });
+    this.deleteBtn.hidden = true;
     this.pauseBtn = button(t('action_pause'), '✋', () => {
       actions.togglePause();
     });
@@ -181,6 +190,7 @@ export class Bar {
       { class: 'grp' },
       this.undoBtn,
       this.redoBtn,
+      this.deleteBtn,
       clearBtn,
       this.pauseBtn,
       this.settingsBtn,
@@ -294,6 +304,7 @@ export class Bar {
     const color = settings.colors[group];
     for (const [value, b] of this.swatches) b.setAttribute('aria-pressed', String(value === color));
     if (this.custom.value !== color) this.custom.value = color;
+    this.deleteBtn.hidden = !state.selected;
     this.undoBtn.disabled = !canUndo;
     this.redoBtn.disabled = !canRedo;
     this.pauseBtn.setAttribute('aria-pressed', String(state.paused));

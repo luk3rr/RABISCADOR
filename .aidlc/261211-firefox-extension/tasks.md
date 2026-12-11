@@ -77,11 +77,11 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-5 — Shape selection and resize
 
-- [ ] T-5.1 Seleção e alças desenhadas na camada viva, `hitHandle` (FR-6) — happy-dom
-- [ ] T-5.2 Redimensionar, mover, apagar e Shift como comandos de histórico (FR-6, FR-8) — happy-dom
-- [ ] T-5.3 Ferramenta Selecionar e seleção automática da forma recém-desenhada (FR-6) — happy-dom
-- [ ] T-5.4 Desfazer, refazer e limpar na UI e no teclado (FR-8) — happy-dom
-- [ ] T-5.5 Integração Firefox: arrastar a alça muda a caixa e desfazer a devolve (FR-6) — suíte `test-firefox`
+- [x] T-5.1 Seleção e alças desenhadas na camada viva, `hitHandle` (FR-6) — happy-dom
+- [x] T-5.2 Redimensionar, mover, apagar e Shift como comandos de histórico (FR-6, FR-8) — happy-dom
+- [x] T-5.3 Ferramenta Selecionar e seleção automática da forma recém-desenhada (FR-6) — happy-dom
+- [x] T-5.4 Desfazer, refazer e limpar na UI e no teclado (FR-8) — happy-dom
+- [x] T-5.5 Integração Firefox: arrastar a alça muda a caixa e desfazer a devolve (FR-6) — suíte `test-firefox`
 
 ### UNIT-6 — Screenshot
 

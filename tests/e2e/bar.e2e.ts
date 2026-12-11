@@ -51,7 +51,7 @@ describe('toolbar (FR-2, FR-17, FR-19)', () => {
     expect(labels).toContain('Undo');
     expect(labels).toContain('Turn Rabiscador off');
     const smallest = await inBar<number>(
-      "return Math.min(...[...root.querySelectorAll('button')].map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)))",
+      "return Math.min(...[...root.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)))",
     );
     expect(smallest).toBeGreaterThanOrEqual(40);
   });

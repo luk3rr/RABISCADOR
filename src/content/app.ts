@@ -57,6 +57,9 @@ export class App {
       clear: () => {
         this.engine.clear();
       },
+      deleteSelected: () => {
+        this.engine.deleteSelected();
+      },
       togglePause: () => {
         this.engine.paused = !this.engine.paused;
         this.refresh();
@@ -175,6 +178,11 @@ export class App {
       if (this.bar.closePanel()) event.preventDefault();
       return;
     }
+    if (!typing && (event.key === 'Delete' || event.key === 'Backspace') && this.engine.selected) {
+      this.engine.deleteSelected();
+      event.preventDefault();
+      return;
+    }
     if (typing || !(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) this.engine.undo();
@@ -196,7 +204,12 @@ export class App {
     this.host.dataset['items'] = String(this.engine.scene.size);
     this.bar.sync(
       this.settings,
-      { paused: this.engine.paused, penSeen: this.engine.penSeen, mode },
+      {
+        paused: this.engine.paused,
+        penSeen: this.engine.penSeen,
+        selected: this.engine.selected !== null,
+        mode,
+      },
       this.engine.history.canUndo,
       this.engine.history.canRedo,
     );

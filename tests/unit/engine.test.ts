@@ -263,4 +263,143 @@ describe('Engine', () => {
     engine.undo();
     expect(engine.scene.size).toBe(1);
   });
+
+  describe('shape selection (FR-6, FR-8)', () => {
+    function drawRect(): string {
+      settings = { ...settings, tool: 'rect' };
+      stroke([
+        [100, 100],
+        [200, 160],
+      ]);
+      return engine.scene.list()[0]?.id ?? '';
+    }
+    const boxOf = (): { x: number; y: number; w: number; h: number } | undefined => {
+      const item = engine.scene.list()[0];
+      return item?.kind === 'shape' ? item.box : undefined;
+    };
+
+    it('selects a shape right after drawing it', () => {
+      const id = drawRect();
+      expect(engine.selectedId).toBe(id);
+      expect(engine.selected?.id).toBe(id);
+    });
+
+    it('does not select temporary ink', () => {
+      settings = { ...settings, tool: 'rect', temporary: true };
+      stroke([
+        [100, 100],
+        [200, 160],
+      ]);
+      expect(engine.selected).toBeNull();
+    });
+
+    it('resizes by dragging a handle and undoes it in one step', () => {
+      drawRect();
+      stroke(
+        [
+          [200, 160],
+          [260, 220],
+        ],
+        { pointerId: 2 },
+      );
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 160, h: 120 });
+      expect(engine.scene.size).toBe(1);
+      engine.undo();
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 100, h: 60 });
+      engine.redo();
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 160, h: 120 });
+    });
+
+    it('keeps the proportions with Shift', () => {
+      drawRect();
+      stroke(
+        [
+          [200, 160],
+          [300, 190],
+        ],
+        { pointerId: 2, shift: true },
+      );
+      const box = boxOf();
+      expect((box?.w ?? 0) / (box?.h ?? 1)).toBeCloseTo(100 / 60);
+    });
+
+    it('moves a shape with the select tool, and selects another by tapping it', () => {
+      drawRect();
+      settings = { ...settings, tool: 'select' };
+      stroke(
+        [
+          [150, 130],
+          [180, 160],
+        ],
+        { pointerId: 3 },
+      );
+      expect(boxOf()).toEqual({ x: 130, y: 130, w: 100, h: 60 });
+      engine.select(null);
+      stroke([[160, 150]], { pointerId: 4 });
+      expect(engine.selected).not.toBeNull();
+      stroke([[600, 600]], { pointerId: 5 });
+      expect(engine.selected).toBeNull();
+    });
+
+    it('treats a tap on the shape as a selection, not a move', () => {
+      drawRect();
+      engine.select(null);
+      settings = { ...settings, tool: 'select' };
+      stroke([[150, 130]], { pointerId: 3 });
+      expect(engine.selected).not.toBeNull();
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 100, h: 60 });
+    });
+
+    it('deselects when a new stroke starts elsewhere', () => {
+      drawRect();
+      settings = { ...settings, tool: 'pen' };
+      stroke(
+        [
+          [400, 400],
+          [450, 450],
+        ],
+        { pointerId: 2 },
+      );
+      expect(engine.selected).toBeNull();
+    });
+
+    it('deletes the selected shape and brings it back with undo', () => {
+      const id = drawRect();
+      engine.deleteSelected();
+      expect(engine.scene.size).toBe(0);
+      expect(engine.selected).toBeNull();
+      engine.undo();
+      expect(engine.scene.size).toBe(1);
+      engine.select(id);
+      engine.deleteSelected();
+      engine.deleteSelected(); // nothing selected now: no-op
+      expect(engine.scene.size).toBe(0);
+    });
+
+    it('drops the selection when its shape is erased', () => {
+      drawRect();
+      engine.clear();
+      expect(engine.selected).toBeNull();
+    });
+
+    it('restores the shape when a resize is cancelled', () => {
+      drawRect();
+      engine.pointerDown(sample({ x: 200, y: 160, pointerId: 2 }));
+      engine.pointerMove(sample({ x: 300, y: 260, pointerId: 2 }));
+      expect(boxOf()?.w).toBe(200);
+      engine.cancel();
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 100, h: 60 });
+    });
+
+    it('draws the handles on the live layer for the selected shape', () => {
+      drawRect();
+      const overlay = (engine as unknown as { deps: { renderer: Renderer } }).deps.renderer
+        .liveOverlay;
+      const ctx = new Proxy({} as CanvasRenderingContext2D, {
+        get: () => () => undefined,
+        set: () => true,
+      });
+      expect(() => overlay?.(ctx, () => ({ origin: [0, 0], clip: null }))).not.toThrow();
+    });
+  });
 });

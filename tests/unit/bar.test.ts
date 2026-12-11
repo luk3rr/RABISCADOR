@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS, PALETTE, type Settings } from '../../src/core/setting
 let root: ShadowRoot;
 let actions: { [K in keyof BarActions]: ReturnType<typeof vi.fn> };
 let bar: Bar;
-const state: BarState = { paused: false, penSeen: false, mode: 'penAndFinger' };
+const state: BarState = { paused: false, penSeen: false, selected: false, mode: 'penAndFinger' };
 
 function sync(settings: Settings = DEFAULT_SETTINGS, over: Partial<BarState> = {}): void {
   bar.sync(settings, { ...state, ...over }, true, false);
@@ -38,6 +38,7 @@ beforeEach(() => {
     undo: vi.fn(),
     redo: vi.fn(),
     clear: vi.fn(),
+    deleteSelected: vi.fn(),
     togglePause: vi.fn(),
     close: vi.fn(),
   };
@@ -159,5 +160,18 @@ describe('Bar', () => {
     expect(q('.grp').hidden).toBe(true);
     button('action_expand').click();
     expect(q('.grp').hidden).toBe(false);
+  });
+
+  it('shows the delete button only while a shape is selected', () => {
+    expect(button('action_delete').hidden).toBe(true);
+    sync(DEFAULT_SETTINGS, { selected: true });
+    expect(button('action_delete').hidden).toBe(false);
+    button('action_delete').click();
+    expect(actions.deleteSelected).toHaveBeenCalled();
+  });
+
+  it('offers the select tool', () => {
+    button('tool_select').click();
+    expect(actions.update).toHaveBeenCalledWith({ tool: 'select' });
   });
 });

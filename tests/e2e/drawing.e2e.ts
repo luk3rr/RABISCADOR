@@ -21,7 +21,15 @@ async function open(page: string): Promise<void> {
   await h.driver.get(`${h.baseUrl}/${page}`);
   await h.toggle();
   await h.driver.wait(async () => (await h.items()) === 0, 5000);
-  await h.settings({ inputMode: 'penAndFinger' });
+  // Settings are remembered between page loads (FR-17), so every test starts from a known state.
+  await h.settings({
+    inputMode: 'penAndFinger',
+    tool: 'pen',
+    temporary: false,
+    seconds: 3,
+    glow: 0,
+    forcePen: false,
+  });
 }
 
 /** Non-transparent pixels of the committed layer inside a viewport band (CSS pixels). */
@@ -173,5 +181,57 @@ describe('anchors in boxes and frames (D11)', () => {
     await waitInk([440, 510, 240, 20], true);
     await h.driver.executeScript('window.scrollTo(0, 100)');
     await waitInk([440, 410, 240, 20], true);
+  });
+});
+
+describe('shape selection and resize (FR-6, FR-8)', () => {
+  beforeEach(async () => {
+    await open('index.html');
+    await h.settings({ tool: 'rect' });
+  });
+
+  async function committedBox(): Promise<{ right: number; bottom: number }> {
+    // The committed layer is the first canvas; the second one holds the handles.
+    return h.driver.executeScript(`
+      const c = document.querySelectorAll('canvas')[0];
+      const k = c.width / window.innerWidth;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let right = -1, bottom = -1;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] > 0) { right = Math.max(right, x); bottom = Math.max(bottom, y); }
+      }
+      return { right: right / k, bottom: bottom / k };
+    `);
+  }
+
+  it('resizes a new shape by its corner handle and undoes it', async () => {
+    await h.drag('mouse', [100, 100], [200, 160]);
+    await h.driver.wait(async () => (await committedBox()).right > 0, 5000);
+    const before = await committedBox();
+    expect(before.right).toBeGreaterThan(195);
+    expect(before.right).toBeLessThan(210);
+    await h.drag('mouse', [200, 160], [320, 240]);
+    await h.driver.wait(async () => (await committedBox()).right > 300, 5000);
+    expect(await h.items()).toBe(1);
+    await h.driver.executeScript(
+      "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))",
+    );
+    await h.driver.wait(async () => (await committedBox()).right < 210, 5000);
+  });
+
+  it('moves a shape with the select tool and deletes the selected shape', async () => {
+    await h.drag('mouse', [100, 100], [200, 160]);
+    await h.settings({ tool: 'select' });
+    await h.drag('mouse', [150, 130], [350, 330]);
+    await h.driver.wait(
+      async () => (await committedBox()).right > 340,
+      5000,
+      'move did not repaint',
+    );
+    expect(await h.items()).toBe(1);
+    await h.driver.executeScript(
+      "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))",
+    );
+    await h.driver.wait(async () => (await h.items()) === 0, 5000, 'delete did not remove');
   });
 });

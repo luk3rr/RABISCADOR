@@ -97,5 +97,11 @@
   },
   "pen_none": {
     "message": "No pen detected yet"
+  },
+  "tool_select": {
+    "message": "Select and edit shapes"
+  },
+  "action_delete": {
+    "message": "Delete selected shape"
   }
 }
