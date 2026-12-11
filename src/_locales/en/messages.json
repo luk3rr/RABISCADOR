@@ -1,9 +1,101 @@
 {
-  "ext_name": { "message": "Rabiscador" },
+  "ext_name": {
+    "message": "Rabiscador"
+  },
   "ext_description": {
     "message": "Draw and write over any web page with a pen, finger or mouse. Shapes, colors, glow, eraser and screenshot."
   },
-  "action_title": { "message": "Toggle Rabiscador on this page" },
-  "bar_close": { "message": "Turn Rabiscador off" },
-  "bar_pointer": { "message": "Last input" }
+  "action_title": {
+    "message": "Toggle Rabiscador on this page"
+  },
+  "bar_close": {
+    "message": "Turn Rabiscador off"
+  },
+  "bar_pointer": {
+    "message": "Last input"
+  },
+  "bar_label": {
+    "message": "Drawing toolbar"
+  },
+  "tool_pen": {
+    "message": "Pen"
+  },
+  "tool_highlighter": {
+    "message": "Highlighter"
+  },
+  "tool_rect": {
+    "message": "Rectangle"
+  },
+  "tool_ellipse": {
+    "message": "Ellipse"
+  },
+  "tool_triangle": {
+    "message": "Triangle"
+  },
+  "tool_eraser": {
+    "message": "Eraser"
+  },
+  "action_undo": {
+    "message": "Undo"
+  },
+  "action_redo": {
+    "message": "Redo"
+  },
+  "action_clear": {
+    "message": "Clear all"
+  },
+  "action_pause": {
+    "message": "Pause drawing (let the page take the touch)"
+  },
+  "action_settings": {
+    "message": "Settings"
+  },
+  "action_minimize": {
+    "message": "Minimize toolbar"
+  },
+  "action_expand": {
+    "message": "Expand toolbar"
+  },
+  "color_custom": {
+    "message": "Custom color"
+  },
+  "color_named": {
+    "message": "Color $1"
+  },
+  "set_width": {
+    "message": "Width"
+  },
+  "set_glow": {
+    "message": "Glow"
+  },
+  "set_alpha": {
+    "message": "Opacity"
+  },
+  "set_temporary": {
+    "message": "Temporary ink (fades away)"
+  },
+  "set_seconds": {
+    "message": "Fades after (seconds)"
+  },
+  "set_mode": {
+    "message": "Input mode"
+  },
+  "mode_auto": {
+    "message": "Automatic"
+  },
+  "mode_penOnly": {
+    "message": "Pen only (the finger scrolls)"
+  },
+  "mode_penAndFinger": {
+    "message": "Pen and finger"
+  },
+  "set_forcepen": {
+    "message": "Treat thin touches as a pen"
+  },
+  "pen_detected": {
+    "message": "Pen detected"
+  },
+  "pen_none": {
+    "message": "No pen detected yet"
+  }
 }

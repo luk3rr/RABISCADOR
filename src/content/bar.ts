@@ -1,0 +1,320 @@
+/*
+ * Filename: src/content/bar.ts
+ * Created on: December 11, 2026
+ * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+ */
+
+import { LIMITS, PALETTE, styleGroup, type Settings } from '../core/settings';
+import type { InputModeSetting } from '../core/input';
+import type { Tool } from '../core/types';
+import { t } from '../shared/i18n';
+
+/** What the bar can ask the application to do. */
+export interface BarActions {
+  update(partial: Partial<Settings>): void;
+  undo(): void;
+  redo(): void;
+  clear(): void;
+  togglePause(): void;
+  close(): void;
+}
+
+/** Runtime state shown by the bar that is not a stored setting. */
+export interface BarState {
+  readonly paused: boolean;
+  readonly penSeen: boolean;
+  readonly mode: 'penOnly' | 'penAndFinger';
+}
+
+const TOOLS: readonly { tool: Tool; glyph: string }[] = [
+  { tool: 'pen', glyph: '✎' },
+  { tool: 'highlighter', glyph: '🖍' },
+  { tool: 'rect', glyph: '▭' },
+  { tool: 'ellipse', glyph: '◯' },
+  { tool: 'triangle', glyph: '△' },
+  { tool: 'eraser', glyph: '⌫' },
+];
+
+const MODES: readonly InputModeSetting[] = ['auto', 'penOnly', 'penAndFinger'];
+
+const STYLE = `
+:host { all: initial; }
+* { box-sizing: border-box; }
+.bar, .panel {
+  --bg: rgba(255,255,255,0.97); --fg: #1d1d1f; --line: #c9c9ce; --on: #1e63d6; --onfg: #fff;
+  font: 14px system-ui, sans-serif; color: var(--fg); background: var(--bg);
+  position: fixed; left: 0; right: 0; z-index: 2147483647;
+}
+@media (prefers-color-scheme: dark) {
+  .bar, .panel { --bg: rgba(32,33,36,0.97); --fg: #f1f1f3; --line: #55565c; --on: #7aa7ff; --onfg: #101114; }
+}
+.bar { bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 8px; border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0,0,0,.2); }
+.bar.min { right: auto; border-radius: 0 12px 0 0; padding: 4px; }
+.panel { bottom: 58px; left: 8px; right: 8px; max-width: 460px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.3);
+  display: grid; gap: 8px; }
+.panel[hidden], .bar [hidden] { display: none; }
+button { min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--on); color: var(--onfg); border-color: var(--on); }
+button:disabled { opacity: .4; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+.sw { width: 40px; height: 40px; padding: 0; border-radius: 50%; border-width: 3px; }
+.sw[aria-pressed="true"] { border-color: var(--fg); background-clip: padding-box; }
+.grp { display: flex; gap: 4px; align-items: center; }
+.sep { flex: 1; }
+label { display: grid; grid-template-columns: 9em 1fr 3em; gap: 8px; align-items: center; }
+label.plain { grid-template-columns: 1fr auto; }
+input[type=range] { width: 100%; min-height: 32px; }
+input[type=color] { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+select { min-height: 36px; font: inherit; }
+.pen { font-size: 12px; opacity: .8; }
+`;
+
+function make<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  props: Partial<Record<string, string>> = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const node = doc.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value !== undefined) node.setAttribute(name, value);
+  }
+  node.append(...children);
+  return node;
+}
+
+/** The bottom toolbar and its settings panel, inside a shadow root (so the page cannot reach it). */
+export class Bar {
+  private readonly bar: HTMLElement;
+  private readonly panel: HTMLElement;
+  private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
+  private readonly swatches = new Map<string, HTMLButtonElement>();
+  private readonly custom: HTMLInputElement;
+  private readonly undoBtn: HTMLButtonElement;
+  private readonly redoBtn: HTMLButtonElement;
+  private readonly pauseBtn: HTMLButtonElement;
+  private readonly minBtn: HTMLButtonElement;
+  private readonly settingsBtn: HTMLButtonElement;
+  private readonly penNote: HTMLElement;
+  private readonly sliders = new Map<string, { input: HTMLInputElement; out: HTMLElement }>();
+  private readonly temporary: HTMLInputElement;
+  private readonly modeSelect: HTMLSelectElement;
+  private readonly forcePen: HTMLInputElement;
+  private readonly toolsAndMore: HTMLElement[] = [];
+  private minimized = false;
+
+  constructor(
+    private readonly doc: Document,
+    root: ShadowRoot,
+    private readonly actions: BarActions,
+  ) {
+    const d = doc;
+    const button = (label: string, glyph: string, onClick: () => void): HTMLButtonElement => {
+      const b = make(d, 'button', { type: 'button', title: label, 'aria-label': label }, glyph);
+      b.addEventListener('click', onClick);
+      return b;
+    };
+
+    const tools = make(d, 'div', { class: 'grp', role: 'group', 'aria-label': t('bar_label') });
+    for (const { tool, glyph } of TOOLS) {
+      const b = button(t(`tool_${tool}`), glyph, () => {
+        actions.update({ tool });
+      });
+      b.setAttribute('aria-pressed', 'false');
+      this.toolButtons.set(tool, b);
+      tools.append(b);
+    }
+
+    const colors = make(d, 'div', { class: 'grp' });
+    for (const color of PALETTE) {
+      const b = button(t('color_named', color), '', () => {
+        this.setColor(color);
+      });
+      b.classList.add('sw');
+      b.style.background = color;
+      b.setAttribute('aria-pressed', 'false');
+      this.swatches.set(color, b);
+      colors.append(b);
+    }
+    this.custom = make(d, 'input', {
+      type: 'color',
+      title: t('color_custom'),
+      'aria-label': t('color_custom'),
+    });
+    this.custom.addEventListener('input', () => {
+      this.setColor(this.custom.value);
+    });
+    colors.append(this.custom);
+
+    this.undoBtn = button(t('action_undo'), '↶', () => {
+      actions.undo();
+    });
+    this.redoBtn = button(t('action_redo'), '↷', () => {
+      actions.redo();
+    });
+    const clearBtn = button(t('action_clear'), '🗑', () => {
+      actions.clear();
+    });
+    this.pauseBtn = button(t('action_pause'), '✋', () => {
+      actions.togglePause();
+    });
+    this.pauseBtn.setAttribute('aria-pressed', 'false');
+    this.settingsBtn = button(t('action_settings'), '⚙', () => {
+      this.panel.hidden = !this.panel.hidden;
+      this.settingsBtn.setAttribute('aria-pressed', String(!this.panel.hidden));
+    });
+    this.settingsBtn.setAttribute('aria-pressed', 'false');
+    this.minBtn = button(t('action_minimize'), '▾', () => {
+      this.setMinimized(!this.minimized);
+    });
+    const closeBtn = button(t('bar_close'), '✕', () => {
+      actions.close();
+    });
+    this.penNote = make(d, 'span', { class: 'pen', role: 'status' });
+
+    const actionGroup = make(
+      d,
+      'div',
+      { class: 'grp' },
+      this.undoBtn,
+      this.redoBtn,
+      clearBtn,
+      this.pauseBtn,
+      this.settingsBtn,
+    );
+    this.toolsAndMore.push(tools, colors, actionGroup, this.penNote);
+    this.bar = make(
+      d,
+      'div',
+      { class: 'bar', role: 'toolbar', 'aria-label': t('bar_label') },
+      tools,
+      colors,
+      actionGroup,
+      this.penNote,
+      make(d, 'span', { class: 'sep' }),
+      this.minBtn,
+      closeBtn,
+    );
+
+    this.panel = make(d, 'div', { class: 'panel', hidden: '' });
+    this.addSlider('width', t('set_width'), LIMITS.width.min, LIMITS.width.max, 1);
+    this.addSlider('glow', t('set_glow'), LIMITS.glow.min, LIMITS.glow.max, 1);
+    this.addSlider('alpha', t('set_alpha'), LIMITS.alpha.min * 100, LIMITS.alpha.max * 100, 5);
+    this.temporary = make(d, 'input', { type: 'checkbox' });
+    this.temporary.addEventListener('change', () => {
+      actions.update({ temporary: this.temporary.checked });
+    });
+    this.panel.append(make(d, 'label', { class: 'plain' }, t('set_temporary'), this.temporary));
+    this.addSlider('seconds', t('set_seconds'), LIMITS.seconds.min, LIMITS.seconds.max, 1);
+    this.modeSelect = make(d, 'select');
+    for (const mode of MODES) {
+      this.modeSelect.append(make(d, 'option', { value: mode }, t(`mode_${mode}`)));
+    }
+    this.modeSelect.addEventListener('change', () => {
+      actions.update({ inputMode: this.modeSelect.value as InputModeSetting });
+    });
+    this.panel.append(make(d, 'label', { class: 'plain' }, t('set_mode'), this.modeSelect));
+    this.forcePen = make(d, 'input', { type: 'checkbox' });
+    this.forcePen.addEventListener('change', () => {
+      actions.update({ forcePen: this.forcePen.checked });
+    });
+    this.panel.append(make(d, 'label', { class: 'plain' }, t('set_forcepen'), this.forcePen));
+
+    root.append(make(d, 'style', {}, STYLE), this.panel, this.bar);
+  }
+
+  private settingsSnapshot: Settings | null = null;
+
+  /** The settings the bar last showed, used to turn a control change into a stored change. */
+  private current(): Settings {
+    if (!this.settingsSnapshot) throw new Error('Bar.sync must run before user input');
+    return this.settingsSnapshot;
+  }
+
+  private setColor(color: string): void {
+    const group = styleGroup(this.current().tool);
+    this.actions.update({ colors: { ...this.current().colors, [group]: color.toLowerCase() } });
+  }
+
+  private addSlider(key: string, label: string, min: number, max: number, step: number): void {
+    const input = make(this.doc, 'input', {
+      type: 'range',
+      min: String(min),
+      max: String(max),
+      step: String(step),
+      'aria-label': label,
+    });
+    const out = make(this.doc, 'output');
+    input.addEventListener('input', () => {
+      this.onSlider(key, Number(input.value));
+    });
+    this.sliders.set(key, { input, out });
+    this.panel.append(make(this.doc, 'label', {}, label, input, out));
+  }
+
+  private onSlider(key: string, value: number): void {
+    const s = this.current();
+    const group = styleGroup(s.tool);
+    if (key === 'width') this.actions.update({ widths: { ...s.widths, [group]: value } });
+    else if (key === 'alpha')
+      this.actions.update({ alphas: { ...s.alphas, [group]: value / 100 } });
+    else if (key === 'glow') this.actions.update({ glow: value });
+    else this.actions.update({ seconds: value });
+  }
+
+  setMinimized(value: boolean): void {
+    this.minimized = value;
+    for (const part of this.toolsAndMore) part.hidden = value;
+    this.bar.classList.toggle('min', value);
+    this.minBtn.textContent = value ? '▴' : '▾';
+    const label = t(value ? 'action_expand' : 'action_minimize');
+    this.minBtn.title = label;
+    this.minBtn.setAttribute('aria-label', label);
+    if (value) this.panel.hidden = true;
+  }
+
+  /** Closes the settings panel; returns true when it was open (so Escape can use it). */
+  closePanel(): boolean {
+    const wasOpen = !this.panel.hidden;
+    this.panel.hidden = true;
+    this.settingsBtn.setAttribute('aria-pressed', 'false');
+    return wasOpen;
+  }
+
+  /** Brings every control in line with the settings and the runtime state. */
+  sync(settings: Settings, state: BarState, canUndo: boolean, canRedo: boolean): void {
+    this.settingsSnapshot = settings;
+    const group = styleGroup(settings.tool);
+    for (const [tool, b] of this.toolButtons) {
+      b.setAttribute('aria-pressed', String(tool === settings.tool));
+    }
+    const color = settings.colors[group];
+    for (const [value, b] of this.swatches) b.setAttribute('aria-pressed', String(value === color));
+    if (this.custom.value !== color) this.custom.value = color;
+    this.undoBtn.disabled = !canUndo;
+    this.redoBtn.disabled = !canRedo;
+    this.pauseBtn.setAttribute('aria-pressed', String(state.paused));
+    const values: Record<string, number> = {
+      width: settings.widths[group],
+      glow: settings.glow,
+      alpha: Math.round(settings.alphas[group] * 100),
+      seconds: settings.seconds,
+    };
+    for (const [key, { input, out }] of this.sliders) {
+      const value = values[key] ?? 0;
+      if (input.value !== String(value)) input.value = String(value);
+      out.textContent = key === 'alpha' ? `${String(value)}%` : String(value);
+    }
+    const noGlow = group === 'highlighter';
+    this.sliders.get('glow')?.input.toggleAttribute('disabled', noGlow);
+    this.sliders.get('seconds')?.input.toggleAttribute('disabled', !settings.temporary);
+    this.temporary.checked = settings.temporary;
+    this.modeSelect.value = settings.inputMode;
+    this.forcePen.checked = settings.forcePen;
+    this.penNote.textContent = state.penSeen ? t('pen_detected') : t('pen_none');
+    this.bar.dataset['mode'] = state.mode;
+  }
+}

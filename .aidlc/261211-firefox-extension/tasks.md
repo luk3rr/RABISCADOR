@@ -68,12 +68,12 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-4 — Toolbar and settings UI
 
-- [ ] T-4.1 `shared/i18n` e `_locales` (en e pt_BR) com todas as chaves da barra (FR-19, NFR-9) — teste de paridade e de literais
-- [ ] T-4.2 `content/bar` (shadow DOM): ferramentas, paleta, seletor de cor, ações, minimizar (FR-2, FR-20) — happy-dom
-- [ ] T-4.3 Painel de ajustes com sliders (espessura, brilho, opacidade, segundos), modo de entrada, contingência e prévia (FR-2) — happy-dom
-- [ ] T-4.4 Configurações lembradas em `storage.local` (FR-17) — teste com `browser.storage` simulado
-- [ ] T-4.5 Acessibilidade, temas claro e escuro, teclado e toasts (NFR-7) — teste de DOM (aria, foco, alvos) e revisão manual
-- [ ] T-4.6 Integração Firefox: trocar cor e brilho altera o próximo traço; idioma pt-BR e en (FR-2, FR-19) — suíte `test-firefox`
+- [x] T-4.1 `shared/i18n` e `_locales` (en e pt_BR) com todas as chaves da barra (FR-19, NFR-9) — teste de paridade e de literais
+- [x] T-4.2 `content/bar` (shadow DOM): ferramentas, paleta, seletor de cor, ações, minimizar (FR-2, FR-20) — happy-dom
+- [x] T-4.3 Painel de ajustes com sliders (espessura, brilho, opacidade, segundos), modo de entrada, contingência e prévia (FR-2) — happy-dom
+- [x] T-4.4 Configurações lembradas em `storage.local` (FR-17) — teste com `browser.storage` simulado
+- [x] T-4.5 Acessibilidade, temas claro e escuro, teclado e toasts (NFR-7) — teste de DOM (aria, foco, alvos) e revisão manual
+- [x] T-4.6 Integração Firefox: trocar cor e brilho altera o próximo traço; idioma pt-BR e en (FR-2, FR-19) — suíte `test-firefox` (en no Firefox real; pt-BR por teste de paridade de chaves e conferência manual, pois o Firefox de teste não tem pacote de idioma)
 
 ### UNIT-5 — Shape selection and resize
 

@@ -1,0 +1,163 @@
+/*
+ * Filename: tests/unit/bar.test.ts
+ * Created on: December 11, 2026
+ * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Bar, type BarActions, type BarState } from '../../src/content/bar';
+import { DEFAULT_SETTINGS, PALETTE, type Settings } from '../../src/core/settings';
+
+let root: ShadowRoot;
+let actions: { [K in keyof BarActions]: ReturnType<typeof vi.fn> };
+let bar: Bar;
+const state: BarState = { paused: false, penSeen: false, mode: 'penAndFinger' };
+
+function sync(settings: Settings = DEFAULT_SETTINGS, over: Partial<BarState> = {}): void {
+  bar.sync(settings, { ...state, ...over }, true, false);
+}
+const q = (selector: string): HTMLElement => {
+  const el = root.querySelector<HTMLElement>(selector);
+  if (!el) throw new Error(`missing ${selector}`);
+  return el;
+};
+const input = (selector: string): HTMLInputElement => q(selector) as HTMLInputElement;
+const button = (label: string): HTMLButtonElement =>
+  q(`button[title="${label}"]`) as HTMLButtonElement;
+
+beforeEach(() => {
+  vi.stubGlobal('browser', {
+    i18n: {
+      getMessage: (key: string, subs?: string) => (subs ? `${key}:${subs}` : key),
+    },
+  });
+  document.body.innerHTML = '<div id="h"></div>';
+  root = (document.getElementById('h') as HTMLElement).attachShadow({ mode: 'open' });
+  actions = {
+    update: vi.fn(),
+    undo: vi.fn(),
+    redo: vi.fn(),
+    clear: vi.fn(),
+    togglePause: vi.fn(),
+    close: vi.fn(),
+  };
+  bar = new Bar(document, root, actions as unknown as BarActions);
+  sync();
+});
+
+describe('Bar', () => {
+  it('labels every button and gives the toolbar a role (FR-2, NFR-7)', () => {
+    expect(q('[role=toolbar]').getAttribute('aria-label')).toBe('bar_label');
+    for (const b of root.querySelectorAll('button')) {
+      expect(b.getAttribute('aria-label')).toBeTruthy();
+      expect(b.title).toBe(b.getAttribute('aria-label'));
+    }
+  });
+
+  it('selects a tool and shows the active one as pressed', () => {
+    button('tool_rect').click();
+    expect(actions.update).toHaveBeenCalledWith({ tool: 'rect' });
+    expect(button('tool_pen').getAttribute('aria-pressed')).toBe('true');
+    sync({ ...DEFAULT_SETTINGS, tool: 'rect' });
+    expect(button('tool_rect').getAttribute('aria-pressed')).toBe('true');
+    expect(button('tool_pen').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('changes the color of the current tool group only', () => {
+    const color = PALETTE[1] ?? '';
+    button(`color_named:${color}`).click();
+    expect(actions.update).toHaveBeenCalledWith({
+      colors: { ...DEFAULT_SETTINGS.colors, pen: color },
+    });
+    sync({ ...DEFAULT_SETTINGS, tool: 'highlighter' });
+    button(`color_named:${color}`).click();
+    expect(actions.update).toHaveBeenLastCalledWith({
+      colors: { ...DEFAULT_SETTINGS.colors, highlighter: color },
+    });
+  });
+
+  it('accepts any color from the custom picker (FR-20)', () => {
+    const picker = input('input[type=color]');
+    picker.value = '#123abc';
+    picker.dispatchEvent(new Event('input'));
+    expect(actions.update).toHaveBeenCalledWith({
+      colors: { ...DEFAULT_SETTINGS.colors, pen: '#123abc' },
+    });
+  });
+
+  it.each([
+    ['set_width', '9', { widths: { ...DEFAULT_SETTINGS.widths, pen: 9 } }],
+    ['set_glow', '12', { glow: 12 }],
+    ['set_alpha', '50', { alphas: { ...DEFAULT_SETTINGS.alphas, pen: 0.5 } }],
+    ['set_seconds', '7', { seconds: 7 }],
+  ])('sends the %s slider value', (label, value, expected) => {
+    const slider = input(`input[aria-label="${label}"]`);
+    slider.value = value;
+    slider.dispatchEvent(new Event('input'));
+    expect(actions.update).toHaveBeenCalledWith(expected);
+  });
+
+  it('reflects the settings in the sliders and disables what does not apply', () => {
+    sync({ ...DEFAULT_SETTINGS, tool: 'highlighter', temporary: false });
+    expect(input('input[aria-label="set_width"]').value).toBe('18');
+    expect(input('input[aria-label="set_alpha"]').value).toBe('40');
+    expect(input('input[aria-label="set_glow"]').disabled).toBe(true);
+    expect(input('input[aria-label="set_seconds"]').disabled).toBe(true);
+    sync({ ...DEFAULT_SETTINGS, temporary: true });
+    expect(input('input[aria-label="set_seconds"]').disabled).toBe(false);
+  });
+
+  it('sends the input mode, the thin-touch contingency and the temporary switch', () => {
+    const select = q('select') as HTMLSelectElement;
+    select.value = 'penOnly';
+    select.dispatchEvent(new Event('change'));
+    expect(actions.update).toHaveBeenCalledWith({ inputMode: 'penOnly' });
+    const [temporary, force] = Array.from(
+      root.querySelectorAll<HTMLInputElement>('input[type=checkbox]'),
+    );
+    if (!temporary || !force) throw new Error('fixture');
+    temporary.checked = true;
+    temporary.dispatchEvent(new Event('change'));
+    expect(actions.update).toHaveBeenCalledWith({ temporary: true });
+    force.checked = true;
+    force.dispatchEvent(new Event('change'));
+    expect(actions.update).toHaveBeenCalledWith({ forcePen: true });
+  });
+
+  it('runs the actions and shows the pause and undo state', () => {
+    button('action_undo').click();
+    button('action_redo').click();
+    button('action_clear').click();
+    button('action_pause').click();
+    button('bar_close').click();
+    expect(actions.undo).toHaveBeenCalled();
+    expect(actions.clear).toHaveBeenCalled();
+    expect(actions.togglePause).toHaveBeenCalled();
+    expect(actions.close).toHaveBeenCalled();
+    expect(button('action_undo').disabled).toBe(false);
+    expect(button('action_redo').disabled).toBe(true);
+    sync(DEFAULT_SETTINGS, { paused: true });
+    expect(button('action_pause').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows whether a pen was detected (FR-18)', () => {
+    expect(q('.pen').textContent).toBe('pen_none');
+    sync(DEFAULT_SETTINGS, { penSeen: true });
+    expect(q('.pen').textContent).toBe('pen_detected');
+  });
+
+  it('opens and closes the settings panel, and minimizes the bar', () => {
+    const panel = q('.panel');
+    expect(panel.hidden).toBe(true);
+    button('action_settings').click();
+    expect(panel.hidden).toBe(false);
+    expect(bar.closePanel()).toBe(true);
+    expect(bar.closePanel()).toBe(false);
+    button('action_settings').click();
+    button('action_minimize').click();
+    expect(panel.hidden).toBe(true);
+    expect(q('.grp').hidden).toBe(true);
+    button('action_expand').click();
+    expect(q('.grp').hidden).toBe(false);
+  });
+});

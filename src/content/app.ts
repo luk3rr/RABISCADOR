@@ -4,69 +4,67 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
-import { Scene } from '../core/scene';
 import { createIdGenerator } from '../core/ids';
+import { Scene } from '../core/scene';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/settings';
-import { t } from '../shared/i18n';
+import { Bar } from './bar';
 import { Engine, type PointerSample } from './engine';
 import { PointerWiring } from './pointer';
 import { Renderer } from './renderer';
+import { nullSettingsStore, type SettingsStore } from './settings-store';
 
 const HOST_ID = 'rabiscador-host';
 
 /**
- * The content-script application: the drawing surface (renderer, engine, event wiring) plus a
- * minimal bar. The full toolbar replaces the stub bar in UNIT-4.
+ * The content-script application: the drawing surface (renderer, engine, event wiring), the bar,
+ * the keyboard shortcuts and the remembered settings.
  */
 export class App {
   readonly engine: Engine;
   readonly renderer: Renderer;
   private settings: Settings = DEFAULT_SETTINGS;
   private readonly host: HTMLElement;
-  private readonly status: HTMLElement;
+  private readonly bar: Bar;
   private readonly wiring: PointerWiring;
   private active = false;
   private resizeObserver: ResizeObserver | null = null;
+  private loaded = false;
+  /** Changes made before the stored settings arrived; they win over the stored values. */
+  private pending: Partial<Settings> = {};
 
   constructor(
     private readonly doc: Document,
     private readonly win: Window,
+    private readonly store: SettingsStore = nullSettingsStore,
   ) {
     const scene = new Scene();
     this.renderer = new Renderer(doc, win, scene);
-    this.host = doc.createElement('div');
-    this.host.id = HOST_ID;
-    const root = this.host.attachShadow({ mode: 'open' });
-    const bar = doc.createElement('div');
-    Object.assign(bar.style, {
-      position: 'fixed',
-      left: '0',
-      right: '0',
-      bottom: '0',
-      display: 'flex',
-      gap: '8px',
-      alignItems: 'center',
-      padding: '6px 10px',
-      background: 'rgba(255,255,255,0.97)',
-      boxShadow: '0 -2px 10px rgba(0,0,0,0.2)',
-      font: '14px system-ui, sans-serif',
-      color: '#222',
-      zIndex: '2147483647',
-    });
-    const close = doc.createElement('button');
-    close.textContent = '✕';
-    close.title = t('bar_close');
-    close.setAttribute('aria-label', t('bar_close'));
-    close.addEventListener('click', () => {
-      this.setActive(false);
-    });
-    this.status = doc.createElement('span');
-    bar.append(close, this.status);
-    root.append(bar);
-
     this.renderer.onExpired = () => {
       this.refresh();
     };
+    this.host = doc.createElement('div');
+    this.host.id = HOST_ID;
+    this.bar = new Bar(doc, this.host.attachShadow({ mode: 'open' }), {
+      update: (partial) => {
+        this.apply(partial);
+      },
+      undo: () => {
+        this.engine.undo();
+      },
+      redo: () => {
+        this.engine.redo();
+      },
+      clear: () => {
+        this.engine.clear();
+      },
+      togglePause: () => {
+        this.engine.paused = !this.engine.paused;
+        this.refresh();
+      },
+      close: () => {
+        this.setActive(false);
+      },
+    });
     this.engine = new Engine({
       doc,
       win,
@@ -92,6 +90,7 @@ export class App {
         this.renderer.invalidate();
       },
     );
+    this.refresh();
   }
 
   isActive(): boolean {
@@ -103,14 +102,33 @@ export class App {
     return this.active;
   }
 
-  /** Applies a (partial) settings object, validated like stored data. */
+  /** Applies a (partial) settings object, validated like stored data, and remembers it. */
   setSettings(partial: unknown): void {
-    this.settings = sanitizeSettings({ ...this.settings, ...(partial as object) });
-    this.refresh();
+    this.apply(partial as Partial<Settings>);
   }
 
   getSettings(): Settings {
     return this.settings;
+  }
+
+  private apply(partial: Partial<Settings>): void {
+    this.settings = sanitizeSettings({ ...this.settings, ...partial });
+    if (!this.loaded) this.pending = { ...this.pending, ...partial };
+    this.refresh();
+    if (this.loaded) void this.store.save(this.settings).catch(() => undefined);
+  }
+
+  /** Brings the remembered settings in once; what the user changed meanwhile is kept on top. */
+  private async restoreSettings(): Promise<void> {
+    try {
+      const stored = await this.store.load();
+      this.settings = sanitizeSettings({ ...stored, ...this.pending });
+    } catch {
+      // Unreadable storage: keep what we have.
+    }
+    this.loaded = true;
+    this.pending = {};
+    this.refresh();
   }
 
   private setActive(value: boolean): void {
@@ -120,6 +138,7 @@ export class App {
       this.doc.documentElement.append(this.host);
       this.renderer.mount();
       this.wiring.attach();
+      this.doc.addEventListener('keydown', this.onKey, true);
       this.win.addEventListener('resize', this.onResize);
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
@@ -128,9 +147,11 @@ export class App {
         this.resizeObserver.observe(this.doc.body);
       }
       this.renderer.invalidate();
+      if (!this.loaded) void this.restoreSettings();
     } else {
       this.engine.cancel();
       this.wiring.detach();
+      this.doc.removeEventListener('keydown', this.onKey, true);
       this.win.removeEventListener('resize', this.onResize);
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
@@ -143,6 +164,25 @@ export class App {
     this.renderer.resize();
   };
 
+  /** Desktop shortcuts: undo, redo and closing the settings panel. */
+  private readonly onKey = (event: KeyboardEvent): void => {
+    const target = event.target;
+    const typing =
+      target instanceof HTMLElement &&
+      target !== this.host &&
+      (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName));
+    if (event.key === 'Escape') {
+      if (this.bar.closePanel()) event.preventDefault();
+      return;
+    }
+    if (typing || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) this.engine.undo();
+    else if ((key === 'z' && event.shiftKey) || key === 'y') this.engine.redo();
+    else return;
+    event.preventDefault();
+  };
+
   private report(sample: PointerSample): void {
     this.host.dataset['lastPointerType'] = sample.pointerType;
     this.host.dataset['lastButtons'] = String(sample.buttons);
@@ -150,9 +190,15 @@ export class App {
   }
 
   private refresh(): void {
+    const mode = this.engine.mode;
     this.host.dataset['penSeen'] = String(this.engine.penSeen);
-    this.host.dataset['mode'] = this.engine.mode;
+    this.host.dataset['mode'] = mode;
     this.host.dataset['items'] = String(this.engine.scene.size);
-    this.status.textContent = `${t('bar_pointer')}: ${this.host.dataset['lastPointerType'] ?? '-'}`;
+    this.bar.sync(
+      this.settings,
+      { paused: this.engine.paused, penSeen: this.engine.penSeen, mode },
+      this.engine.history.canUndo,
+      this.engine.history.canRedo,
+    );
   }
 }

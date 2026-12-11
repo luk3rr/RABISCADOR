@@ -1,9 +1,101 @@
 {
-  "ext_name": { "message": "Rabiscador" },
+  "ext_name": {
+    "message": "Rabiscador"
+  },
   "ext_description": {
     "message": "Desenhe e escreva sobre qualquer página com caneta, dedo ou mouse. Formas, cores, brilho, borracha e screenshot."
   },
-  "action_title": { "message": "Ligar ou desligar o Rabiscador nesta página" },
-  "bar_close": { "message": "Desligar o Rabiscador" },
-  "bar_pointer": { "message": "Última entrada" }
+  "action_title": {
+    "message": "Ligar ou desligar o Rabiscador nesta página"
+  },
+  "bar_close": {
+    "message": "Desligar o Rabiscador"
+  },
+  "bar_pointer": {
+    "message": "Última entrada"
+  },
+  "bar_label": {
+    "message": "Barra de desenho"
+  },
+  "tool_pen": {
+    "message": "Caneta"
+  },
+  "tool_highlighter": {
+    "message": "Marca-texto"
+  },
+  "tool_rect": {
+    "message": "Retângulo"
+  },
+  "tool_ellipse": {
+    "message": "Elipse"
+  },
+  "tool_triangle": {
+    "message": "Triângulo"
+  },
+  "tool_eraser": {
+    "message": "Borracha"
+  },
+  "action_undo": {
+    "message": "Desfazer"
+  },
+  "action_redo": {
+    "message": "Refazer"
+  },
+  "action_clear": {
+    "message": "Limpar tudo"
+  },
+  "action_pause": {
+    "message": "Pausar o desenho (deixa a página receber o toque)"
+  },
+  "action_settings": {
+    "message": "Ajustes"
+  },
+  "action_minimize": {
+    "message": "Minimizar a barra"
+  },
+  "action_expand": {
+    "message": "Expandir a barra"
+  },
+  "color_custom": {
+    "message": "Cor personalizada"
+  },
+  "color_named": {
+    "message": "Cor $1"
+  },
+  "set_width": {
+    "message": "Espessura"
+  },
+  "set_glow": {
+    "message": "Brilho"
+  },
+  "set_alpha": {
+    "message": "Opacidade"
+  },
+  "set_temporary": {
+    "message": "Tinta temporária (some sozinha)"
+  },
+  "set_seconds": {
+    "message": "Some após (segundos)"
+  },
+  "set_mode": {
+    "message": "Modo de entrada"
+  },
+  "mode_auto": {
+    "message": "Automático"
+  },
+  "mode_penOnly": {
+    "message": "Só caneta (o dedo rola)"
+  },
+  "mode_penAndFinger": {
+    "message": "Caneta e dedo"
+  },
+  "set_forcepen": {
+    "message": "Tratar toque fino como caneta"
+  },
+  "pen_detected": {
+    "message": "Caneta detectada"
+  },
+  "pen_none": {
+    "message": "Nenhuma caneta detectada ainda"
+  }
 }

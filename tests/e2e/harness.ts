@@ -117,13 +117,13 @@ export async function startHarness(): Promise<Harness> {
   // Chrome-privileged scripts send real pen events, which WebDriver actions cannot (see docs).
   process.env['MOZ_REMOTE_ALLOW_SYSTEM_ACCESS'] = '1';
   const profileDir = makeThrowawayProfileDir();
-  const options = new firefox.Options();
+  const ffOptions = new firefox.Options();
   // Touch events are off on desktop builds without a touch screen; the tests need them.
-  options.setPreference('dom.w3c_touch_events.enabled', 1);
-  options.addArguments('-headless', '-profile', profileDir);
+  ffOptions.setPreference('dom.w3c_touch_events.enabled', 1);
+  ffOptions.addArguments('-headless', '-profile', profileDir);
   const binary = process.env['FIREFOX_BIN'] ?? SNAP_FIREFOX;
-  if (existsSync(binary)) options.setBinary(binary);
-  const builder = new Builder().forBrowser('firefox').setFirefoxOptions(options);
+  if (existsSync(binary)) ffOptions.setBinary(binary);
+  const builder = new Builder().forBrowser('firefox').setFirefoxOptions(ffOptions);
   const geckodriver = process.env['GECKODRIVER_PATH'];
   if (geckodriver) builder.setFirefoxService(new firefox.ServiceBuilder(geckodriver));
   const driver = await builder.build();

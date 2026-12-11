@@ -7,7 +7,7 @@
 - Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=autonomous (checkpoints waived from UNIT-2; commits still ask) iteration=unit-major
 - Verification command: `make check && make package && make test-firefox` (approved 2026-12-11)
 - Language: chat=pt-BR files=pt-BR
-- Current: phase=construction stage=3.5 UNIT-4   Updated: 2026-12-11
+- Current: phase=construction stage=3.5 UNIT-5   Updated: 2026-12-11
 
 ## Route
 Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] needs redo
@@ -36,7 +36,7 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 | UNIT-1 Foundation and walking skeleton | — | done | yes (2026-12-11) |
 | UNIT-2 Core model | UNIT-1 | done | yes (2026-12-11) |
 | UNIT-3 Drawing engine | UNIT-1, UNIT-2 | done | auto (autonomy) |
-| UNIT-4 Toolbar and settings UI | UNIT-3 | pending | no |
+| UNIT-4 Toolbar and settings UI | UNIT-3 | done | auto (autonomy) |
 | UNIT-5 Shape selection and resize | UNIT-3, UNIT-4 | pending | no |
 | UNIT-6 Screenshot | UNIT-3, UNIT-4 | pending | no |
 | UNIT-7 Persistence and options | UNIT-2, UNIT-4 | pending | no |

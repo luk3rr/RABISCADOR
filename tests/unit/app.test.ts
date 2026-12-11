@@ -6,6 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/content/app';
+import { DEFAULT_SETTINGS, type Settings } from '../../src/core/settings';
 
 function pointer(type: string, init: PointerEventInit & { pointerType: string }): PointerEvent {
   return new PointerEvent(type, {
@@ -78,5 +79,80 @@ describe('App (input wiring)', () => {
     document.body.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(false);
     expect(document.documentElement.style.touchAction).toBe('');
+  });
+});
+
+describe('App (settings and keyboard)', () => {
+  it('remembers settings through the store and restores them when turned on', async () => {
+    const saved: Settings[] = [];
+    const store = {
+      load: () => Promise.resolve({ ...DEFAULT_SETTINGS, glow: 11 }),
+      save: (settings: Settings) => {
+        saved.push(settings);
+        return Promise.resolve();
+      },
+    };
+    const app = new App(document, window, store);
+    created.push(app);
+    app.toggle();
+    await vi.waitFor(() => {
+      expect(app.getSettings().glow).toBe(11);
+    });
+    app.setSettings({ glow: 4 });
+    expect(app.getSettings().glow).toBe(4);
+    expect(saved.at(-1)?.glow).toBe(4);
+  });
+
+  it('keeps a change made before the stored settings arrived', async () => {
+    const store = {
+      load: () => Promise.resolve({ ...DEFAULT_SETTINGS, glow: 11, tool: 'rect' as const }),
+      save: () => Promise.resolve(),
+    };
+    const app = new App(document, window, store);
+    created.push(app);
+    app.toggle();
+    app.setSettings({ glow: 2 });
+    await vi.waitFor(() => {
+      expect(app.getSettings().tool).toBe('rect');
+    });
+    expect(app.getSettings().glow).toBe(2);
+  });
+
+  it('keeps the defaults when the stored settings cannot be read', async () => {
+    const store = {
+      load: () => Promise.reject(new Error('broken')),
+      save: () => Promise.resolve(),
+    };
+    const app = new App(document, window, store);
+    created.push(app);
+    app.toggle();
+    await Promise.resolve();
+    expect(app.getSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('undoes and redoes with the keyboard and ignores typing in fields', () => {
+    const app = makeOverlay();
+    app.toggle();
+    document.body.dispatchEvent(
+      pointer('pointerdown', { pointerType: 'pen', clientX: 5, clientY: 5 }),
+    );
+    document.body.dispatchEvent(
+      pointer('pointermove', { pointerType: 'pen', clientX: 60, clientY: 60 }),
+    );
+    document.body.dispatchEvent(pointer('pointerup', { pointerType: 'pen' }));
+    expect(app.engine.scene.size).toBe(1);
+    const key = (init: KeyboardEventInit, target: Element = document.body): void => {
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+      );
+    };
+    const input = document.createElement('input');
+    document.body.append(input);
+    key({ key: 'z', ctrlKey: true }, input);
+    expect(app.engine.scene.size).toBe(1);
+    key({ key: 'z', ctrlKey: true });
+    expect(app.engine.scene.size).toBe(0);
+    key({ key: 'z', ctrlKey: true, shiftKey: true });
+    expect(app.engine.scene.size).toBe(1);
   });
 });
