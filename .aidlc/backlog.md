@@ -14,7 +14,8 @@ Prioridade em MoSCoW. Situação: `Aberto`, `Em intent` (com a pasta) ou `Feito`
 | BL-6 | Texto e imagens sobre a página | 261211-firefox-extension, 1.4 | Could | Aberto | |
 | BL-7 | Atalhos de teclado configuráveis e mais ferramentas (seta, linha) | 261211-firefox-extension, 1.4 | Could | Aberto | |
 | BL-8 | Versão para Chrome/Edge | 261211-firefox-extension, 1.4 | Won't (por ora) | Aberto | Manifest V3 já facilita |
-| BL-9 | CSP estrita da página: a barra usa `<style>` no shadow root; testar numa página com `style-src` estrito e trocar por adoptedStyleSheets se bloquear | 261211-firefox-extension, UNIT-4 | Should | Aberto | Verificar na UNIT-8 |
+| BL-9 | CSP estrita da página: a barra usa `<style>` no shadow root; testar numa página com `style-src` estrito e trocar por adoptedStyleSheets se bloquear | 261211-firefox-extension, UNIT-4 | Should | Feito | Corrigido na UNIT-8: adoptedStyleSheets + teste em página com CSP estrita |
+| BL-10 | Firefox mínimo real (140) e latência (NFR-5/6) não medidos; testar com mais de uma versão disponível | 261211-firefox-extension, UNIT-8 | Could | Aberto | Só o Firefox 159 está instalado |
 
 ## Como usar
 

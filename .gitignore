@@ -18,3 +18,4 @@ coverage/
 *.log
 .env
 .env.*
+android-results/

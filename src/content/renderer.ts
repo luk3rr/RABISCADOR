@@ -4,6 +4,7 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
+import { forceStyle } from './force-style';
 import { fadeFactor, isExpired } from '../core/fade';
 import type { Scene } from '../core/scene';
 import { anchorFromKey, anchorKey, type Item, type Rect } from '../core/types';
@@ -14,14 +15,16 @@ const Z_INDEX = '2147483646';
 
 function makeCanvas(doc: Document): HTMLCanvasElement {
   const canvas = doc.createElement('canvas');
-  Object.assign(canvas.style, {
+  forceStyle(canvas, {
+    display: 'block',
+    visibility: 'visible',
     position: 'fixed',
     left: '0',
     top: '0',
     width: '100vw',
     height: '100vh',
-    pointerEvents: 'none',
-    zIndex: Z_INDEX,
+    'pointer-events': 'none',
+    'z-index': Z_INDEX,
   });
   return canvas;
 }
@@ -67,8 +70,8 @@ export class Renderer {
 
   /** Hides the canvases (or only the live one) while a screenshot is taken. */
   setHidden(hidden: { readonly fixed: boolean; readonly live: boolean }): void {
-    this.fixed.style.visibility = hidden.fixed ? 'hidden' : 'visible';
-    this.live.style.visibility = hidden.live ? 'hidden' : 'visible';
+    forceStyle(this.fixed, { visibility: hidden.fixed ? 'hidden' : 'visible' });
+    forceStyle(this.live, { visibility: hidden.live ? 'hidden' : 'visible' });
   }
 
   /**

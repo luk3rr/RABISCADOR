@@ -6,7 +6,7 @@
 PNPM ?= pnpm
 WEB_EXT := $(PNPM) exec web-ext
 
-.PHONY: help install install-hooks fmt format-check lint typecheck headers test coverage build build-test \
+.PHONY: help test-android install install-hooks fmt format-check lint typecheck headers test coverage build build-test \
         lint-ext check pre-commit package run test-firefox clean
 
 help: ## Show the available commands
@@ -58,12 +58,16 @@ package: build ## Build the .xpi into web-ext-artifacts/
 	$(WEB_EXT) build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest \
 		--filename "rabiscador-{version}.xpi"
 	@ls web-ext-artifacts/*.xpi
+	scripts/check-package.sh
 
 run: build ## Run Firefox with the extension in a throwaway profile
 	$(WEB_EXT) run --source-dir dist --no-config-discovery --start-url about:debugging
 
 test-firefox: build-test ## Run the WebDriver tests in a real Firefox (throwaway profile)
 	$(PNPM) exec vitest run --config vitest.e2e.config.ts
+
+test-android: build ## Run the pen/touch script on a running Android emulator or device (adb)
+	scripts/test-android.sh
 
 clean: ## Remove the build output
 	rm -rf dist dist-test web-ext-artifacts coverage

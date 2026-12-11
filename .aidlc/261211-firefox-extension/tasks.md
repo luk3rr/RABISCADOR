@@ -102,12 +102,12 @@ Formato: `T-<unidade>.<n>` — descrição (FR/NFR) — teste. `[ ]` aberta, `[x
 
 ### UNIT-8 — Integration tests (Firefox and Android)
 
-- [ ] T-8.1 Páginas de teste (rolagem longa, caixa rolável, iframe mesmo origem, estilo hostil, links) (FR-12, NFR-10) — usadas pela suíte
-- [ ] T-8.2 Casos de ponta a ponta de FR-1..FR-15 consolidados (regressão) — suíte `test-firefox` completa
-- [ ] T-8.3 NFR-10: a página hostil não altera a barra e a extensão não altera a página — suíte
-- [ ] T-8.4 NFR-5 e NFR-6: latência e execução no Firefox mínimo (128) e atual (159) — suíte com duas versões, se o Firefox 128 estiver disponível
-- [ ] T-8.5 Job `firefox` do CI e `make test-android` (roteiro com `adb`, tela de resultados) — job verde; roteiro executado no emulador
-- [ ] T-8.6 Relatório de testes manuais no tablet real (a executar pelo dono) — checklist em `docs/`
+- [x] T-8.1 Páginas de teste (rolagem longa, caixa rolável, iframe mesmo origem, estilo hostil, links) (FR-12, NFR-10) — usadas pela suíte
+- [x] T-8.2 Casos de ponta a ponta de FR-1..FR-15 consolidados (regressão) — suíte `test-firefox` completa
+- [x] T-8.3 NFR-10: a página hostil não altera a barra e a extensão não altera a página — suíte
+- [S] T-8.4 NFR-5 e NFR-6: latência e execução no Firefox mínimo (128) e atual (159) — suíte com duas versões, se o Firefox 128 estiver disponível
+- [x] T-8.5 Job `firefox` do CI e `make test-android` (roteiro com `adb`, tela de resultados) — job verde; roteiro executado no emulador
+- [x] T-8.6 Relatório de testes manuais no tablet real (a executar pelo dono) — checklist em `docs/`
 
 ### UNIT-9 — Packaging, docs and release
 

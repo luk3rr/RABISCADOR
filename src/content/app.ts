@@ -4,6 +4,7 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
+import { forceStyle } from './force-style';
 import { createIdGenerator } from '../core/ids';
 import { pageKey } from '../core/pagekey';
 import { Scene } from '../core/scene';
@@ -59,6 +60,7 @@ export class App {
     };
     this.host = doc.createElement('div');
     this.host.id = HOST_ID;
+    forceStyle(this.host, { display: 'block', visibility: 'visible' });
     this.bar = new Bar(doc, this.host.attachShadow({ mode: 'open' }), {
       update: (partial) => {
         this.apply(partial);

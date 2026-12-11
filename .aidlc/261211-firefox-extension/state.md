@@ -7,7 +7,7 @@
 - Switches: collaborators=off reviewers=off plan_approval=off walking_skeleton=on autonomy=autonomous (checkpoints waived from UNIT-2; commits still ask) iteration=unit-major
 - Verification command: `make check && make package && make test-firefox` (approved 2026-12-11)
 - Language: chat=pt-BR files=pt-BR
-- Current: phase=construction stage=3.5 UNIT-8   Updated: 2026-12-11
+- Current: phase=construction stage=3.5 UNIT-9   Updated: 2026-12-11
 
 ## Route
 Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] needs redo
@@ -40,7 +40,7 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 | UNIT-5 Shape selection and resize | UNIT-3, UNIT-4 | done | auto (autonomy) |
 | UNIT-6 Screenshot | UNIT-3, UNIT-4 | done | auto (autonomy) |
 | UNIT-7 Persistence and options | UNIT-2, UNIT-4 | done | auto (autonomy) |
-| UNIT-8 Integration tests | UNIT-5, UNIT-6, UNIT-7 | pending | no |
+| UNIT-8 Integration tests | UNIT-5, UNIT-6, UNIT-7 | done | no |
 | UNIT-9 Packaging, docs and release | UNIT-8 | pending | no |
 
 ## Open assumptions
@@ -50,3 +50,5 @@ Legend: [x] done · [>] current · [ ] pending · [S] skipped (reason) · [!] ne
 ## Memory candidates
 
 - C1–C3: promovidos a M-1, M-2, M-3 em 2026-12-11 (gate de retrospectiva da Inception); M-4 acrescentada pelo dono.
+
+- A14 (UNIT-8): T-8.4 (Firefox 128) pulado: o mínimo agora é 140/142 (D3 mudou por `data_collection_permissions`) e só o Firefox 159 está instalado; latência não medida. `make test-android` é semiautomático (um toque manual para ligar a extensão) e não foi executado nesta unidade. — confirmed: não

@@ -101,7 +101,13 @@ function serve(): Promise<{ server: Server; baseUrl: string }> {
     const file = name === '/' ? 'index.html' : name.slice(1).replace(/\.\.+/g, '');
     try {
       const body = readFileSync(join(pagesDir, file));
-      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' };
+      // A page that forbids inline styles and any non-self script, to exercise the strictest case.
+      if (file === 'csp.html') {
+        headers['content-security-policy'] =
+          "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:";
+      }
+      response.writeHead(200, headers);
       response.end(body);
     } catch {
       response.writeHead(404);

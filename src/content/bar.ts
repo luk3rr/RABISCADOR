@@ -43,6 +43,28 @@ const TOOLS: readonly { tool: Tool; glyph: string }[] = [
 
 const MODES: readonly InputModeSetting[] = ['auto', 'penOnly', 'penAndFinger'];
 
+/**
+ * Adds the stylesheet to the shadow root. A constructable stylesheet is used first because a
+ * strict page CSP (`style-src` without `unsafe-inline`) blocks `<style>` elements; the element is
+ * the fallback where adoptedStyleSheets is not available.
+ */
+function applyStyle(root: ShadowRoot, d: Document, css: string): void {
+  const view = d.defaultView;
+  try {
+    if (view && 'adoptedStyleSheets' in root) {
+      const sheet = new (
+        view as unknown as { CSSStyleSheet: new () => CSSStyleSheet }
+      ).CSSStyleSheet();
+      sheet.replaceSync(css);
+      root.adoptedStyleSheets = [sheet];
+      return;
+    }
+  } catch {
+    // fall through to the element
+  }
+  root.append(make(d, 'style', {}, css));
+}
+
 const STYLE = `
 :host { all: initial; }
 * { box-sizing: border-box; }
@@ -279,7 +301,8 @@ export class Bar {
     });
     this.panel.append(this.forgetBtn);
 
-    root.append(make(d, 'style', {}, STYLE), this.panel, this.bar, this.toastBox);
+    applyStyle(root, d, STYLE);
+    root.append(this.panel, this.bar, this.toastBox);
   }
 
   private settingsSnapshot: Settings | null = null;

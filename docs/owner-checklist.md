@@ -1,0 +1,38 @@
+# Owner checklist: real tablet (T-8.6)
+
+What only the owner's tablet can prove: the real S Pen and its barrel button. Run it on Firefox
+for Android with the extension installed (temporary add-on through `make run`-style USB debugging,
+or the signed `.xpi` once it exists). Mark each line and note the device and Firefox version.
+
+Device: ______________ Firefox: ______________ Date: ______________
+
+## Activation and pen detection
+
+- [ ] Menu > Extensions > "Toggle Rabiscador on this page" shows the bar.
+- [ ] Mode "Automatic": a finger swipe scrolls before any pen touch.
+- [ ] After one S Pen touch, the status reads "Pen detected" and the finger now scrolls the page.
+- [ ] Mode "Pen and finger": both the pen and the finger draw.
+- [ ] Mode "Pen only": the finger scrolls, the pen draws.
+
+## S Pen button
+
+- [ ] Holding the barrel button and touching a stroke erases the whole stroke.
+- [ ] Releasing the button returns to the previous tool without touching the bar.
+- [ ] Nothing happens in the page (no menu, no text selection) while the button is held.
+
+## Drawing
+
+- [ ] Strokes follow the pen without visible lag; width reacts to nothing unexpected.
+- [ ] Scrolling the page keeps the drawing attached to the text.
+- [ ] Rectangle, circle and triangle draw; Select then drag the handles to resize and move.
+- [ ] Temporary ink fades after the chosen time; permanent ink stays.
+
+## Screenshot and saving
+
+- [ ] "Screenshot" saves a PNG of the visible area (the full-page option falls back to it, with a message).
+- [ ] With "Save this page" on, a reload (via the toolbar action) restores the drawing.
+- [ ] "Forget this page" asks twice, then removes the saved drawing.
+
+## Report
+
+Anything that failed, with the exact steps: ______________________________________________
