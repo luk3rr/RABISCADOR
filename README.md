@@ -9,10 +9,6 @@
   Extensão para Firefox no computador e no Android, pensada para tablets com S Pen, sem conta e sem rede.
 </p>
 
-<p align="center">
-  <img src="store/drawing.png" alt="Rabiscador desenhando sobre uma página" width="800">
-</p>
-
 ---
 
 O **Rabiscador** põe uma camada de desenho sobre a página que você está lendo. Os traços ficam presos ao conteúdo:
