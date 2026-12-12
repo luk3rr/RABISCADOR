@@ -1,6 +1,6 @@
 # Notes for the AMO reviewer
 
-Rabiscador 0.1.0. TypeScript bundled with esbuild (one `iife` file per entry point, not minified,
+Rabiscador 0.1.1. TypeScript bundled with esbuild (one `iife` file per entry point, not minified,
 no source maps). The files in the package are exactly what `scripts/build.mjs` writes to `dist/`.
 
 ## Build from the source zip
@@ -9,7 +9,7 @@ Needs Node 22, pnpm 12.18 (`corepack enable` or `npm i -g pnpm@12.18.0`) and net
 npm registry for the dev dependencies (frozen lockfile).
 
 ```sh
-unzip rabiscador-0.1.0-source.zip && cd rabiscador-0.1.0
+unzip rabiscador-0.1.1-source.zip && cd rabiscador-0.1.1
 pnpm install --frozen-lockfile
 node scripts/build.mjs        # writes dist/ (the extension as submitted)
 make package                  # optional: builds dist/, the .xpi in web-ext-artifacts/, and checks it

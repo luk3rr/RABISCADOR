@@ -1,6 +1,6 @@
-# Store listing (version 0.1.0)
+# Store listing (version 0.1.1)
 
-Text to paste into the AMO "Describe Add-on" page. Everything below describes what exists in 0.1.0
+Text to paste into the AMO "Describe Add-on" page. Everything below describes what exists in 0.1.1
 and what was tested (see "Not proven yet" at the end of this file).
 
 **Name:** Rabiscador
@@ -128,7 +128,7 @@ Limites desta primeira versão
 Captions (optional): the same sentences as the list above. Made from the real build in Firefox, over
 a neutral local page (an invented article), with a mouse; nothing personal is in the images.
 
-## Release notes for 0.1.0 (en)
+## Release notes for 0.1.1 (en)
 
 First public version: pen, highlighter, resizable shapes, eraser, selection by area, temporary or
 permanent ink, one screenshot button, a bar that returns after a reload and optional per-page saving.

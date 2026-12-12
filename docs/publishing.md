@@ -26,9 +26,9 @@ number it has already seen, in any channel.
 1. Sign in at `https://addons.mozilla.org/developers/` (Firefox Account). Developer Hub >
    "Submit a New Add-on".
 2. "How to distribute": **On this site** (listed). Compatible with Firefox and Firefox for Android.
-3. Upload `rabiscador-0.1.0.xpi`. The validator should report nothing blocking (`web-ext lint`
+3. Upload `rabiscador-0.1.1.xpi`. The validator should report nothing blocking (`web-ext lint`
    locally reports 0 errors, 0 warnings, 0 notices).
-4. "Do you need to submit source code?": **Yes**. Upload `rabiscador-0.1.0-source.zip`. In the notes
+4. "Do you need to submit source code?": **Yes**. Upload `rabiscador-0.1.1-source.zip`. In the notes
    to the reviewer paste `docs/amo-reviewer-notes.md`.
 5. "Describe Add-on" (text in `docs/store-listing.md`, both languages):
    - Name `Rabiscador`; slug `rabiscador`; summary and description as in the listing file.
@@ -81,12 +81,12 @@ the owner's decision and is not set up.
 
 `.github/workflows/release.yml` runs on a `vX.Y.Z` tag: it checks the tag against `package.json`,
 runs `make check` and `make package`, and attaches the `.xpi` and the source zip to a GitHub
-release. Suggested order: submit to AMO first, then tag `v0.1.0` so the GitHub files are the ones that
+release. Suggested order: submit to AMO first, then tag `v0.1.1` so the GitHub files are the ones that
 went to AMO (the build is not bit-for-bit reproducible because the `.xpi` archive keeps file times,
 but the contents are identical for the same commit).
 
 ```sh
-git tag -s v0.1.0 -m "v0.1.0" && git push origin v0.1.0
+git tag -s v0.1.1 -m "v0.1.1" && git push origin v0.1.1
 ```
 
 ## 5. Before and after the first release
