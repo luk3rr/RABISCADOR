@@ -49,6 +49,7 @@ beforeEach(() => {
   const renderer = {
     drafts: [],
     invalidate: vi.fn(),
+    paintCommitted: vi.fn(),
     invalidateLive: vi.fn(),
   } as unknown as Renderer;
   engine = new Engine({
@@ -75,6 +76,44 @@ describe('Engine', () => {
     ).toBe(true);
     expect(engine.scene.size).toBe(1);
     expect(engine.scene.list()[0]?.kind).toBe('freehand');
+  });
+
+  it('drops freehand points closer than a pixel to the previous one', () => {
+    const points: [number, number][] = [[10, 10]];
+    for (let i = 1; i <= 200; i++) points.push([10 + i * 0.1, 10]); // 20 px in 0.1 px steps
+    stroke(points);
+    const item = engine.scene.list()[0];
+    const kept = item?.kind === 'freehand' ? item.points.length : 0;
+    expect(kept).toBeGreaterThan(10);
+    expect(kept).toBeLessThan(40); // ~25 instead of 201
+  });
+
+  it('paints a committed permanent item directly, without a full repaint of the layer', () => {
+    const paintCommitted = vi.fn();
+    const invalidate = vi.fn();
+    const renderer = {
+      drafts: [],
+      invalidate,
+      invalidateLive: vi.fn(),
+      paintCommitted,
+    } as unknown as Renderer;
+    engine = new Engine({
+      doc: document,
+      win: window,
+      renderer,
+      scene: new Scene(),
+      getSettings: () => settings,
+      newId: () => 'n1',
+      now: () => clock,
+      touchCapable: true,
+      onChange: vi.fn(),
+    });
+    stroke([
+      [10, 10],
+      [60, 60],
+    ]);
+    expect(paintCommitted).toHaveBeenCalledTimes(1);
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('treats a tap that stays under the threshold as no stroke', () => {
@@ -197,6 +236,65 @@ describe('Engine', () => {
     engine.pointerUp(sample({ x: 50, y: 52, buttons: 0 }));
     expect(engine.scene.list().map((i) => i.id)).toHaveLength(1);
     expect(engine.scene.list()[0]?.kind).toBe('freehand');
+  });
+
+  it('erases from the first point when the button is already down at the first move, leaving no stub', () => {
+    stroke([
+      [10, 50],
+      [100, 50],
+    ]);
+    engine.pointerDown(sample({ x: 50, y: 52, buttons: 1 }));
+    engine.pointerMove(sample({ x: 56, y: 52, buttons: 3 }));
+    engine.pointerUp(sample({ x: 56, y: 52, buttons: 0 }));
+    expect(engine.scene.size).toBe(0); // the old stroke is erased and no new one was started
+  });
+
+  it.each([2, 3, 32, 33])(
+    'erases for buttons=%i on press, and the next stroke draws again',
+    (buttons) => {
+      stroke([
+        [10, 50],
+        [100, 50],
+      ]);
+      stroke(
+        [
+          [50, 50],
+          [58, 52],
+        ],
+        { buttons },
+      );
+      expect(engine.scene.size).toBe(0);
+      stroke([
+        [10, 150],
+        [100, 150],
+      ]); // button released: back to the previous tool, which draws
+      expect(engine.scene.size).toBe(1);
+    },
+  );
+
+  it('reports what it decided to the diagnostics', () => {
+    const notes: string[] = [];
+    const renderer = {
+      drafts: [],
+      invalidate: vi.fn(),
+      paintCommitted: vi.fn(),
+      invalidateLive: vi.fn(),
+    } as unknown as Renderer;
+    engine = new Engine({
+      doc: document,
+      win: window,
+      renderer,
+      scene: new Scene(),
+      getSettings: () => settings,
+      newId: () => 'x',
+      now: () => clock,
+      touchCapable: true,
+      onChange: vi.fn(),
+      onNote: (n) => notes.push(n),
+    });
+    stroke([[10, 10]], { buttons: 2 });
+    expect(notes[0]).toContain('erase');
+    expect(notes[0]).toContain('buttons 2');
   });
 
   it('erases with the eraser tool using a mouse', () => {
@@ -339,6 +437,305 @@ describe('Engine', () => {
       expect(engine.selected).not.toBeNull();
       stroke([[600, 600]], { pointerId: 5 });
       expect(engine.selected).toBeNull();
+    });
+
+    it('moves the selected shape by its center grip in any tool, without the Select tool (FR-22)', () => {
+      drawRect(); // 100x60 at (100,100), selected, center (150,130); the tool is still the rect tool
+      expect(settings.tool).toBe('rect');
+      stroke(
+        [
+          [150, 130],
+          [190, 150],
+        ],
+        { pointerId: 3 },
+      );
+      expect(boxOf()).toEqual({ x: 140, y: 120, w: 100, h: 60 });
+      expect(engine.scene.size).toBe(1);
+      engine.undo();
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 100, h: 60 });
+    });
+
+    it.each(['pen', 'highlighter', 'ellipse', 'triangle'] as const)(
+      'moves by the grip with the %s tool too',
+      (tool) => {
+        drawRect();
+        settings = { ...settings, tool };
+        stroke(
+          [
+            [155, 135],
+            [175, 135],
+          ],
+          { pointerId: 3 },
+        );
+        expect(boxOf()).toEqual({ x: 120, y: 100, w: 100, h: 60 });
+        expect(engine.scene.size).toBe(1);
+      },
+    );
+
+    it('erases instead of moving when the grip is pressed with the eraser or the pen button (FR-22)', () => {
+      drawRect();
+      settings = { ...settings, tool: 'eraser' };
+      // Dragging from the grip to the outline: the eraser reaches the edge, the shape does not move.
+      stroke(
+        [
+          [150, 130],
+          [150, 102],
+        ],
+        { pointerId: 3 },
+      );
+      expect(engine.scene.size).toBe(0);
+      engine.undo();
+      settings = { ...settings, tool: 'rect' };
+      engine.select(engine.scene.list()[0]?.id ?? null);
+      stroke(
+        [
+          [150, 130],
+          [150, 102],
+        ],
+        { pointerId: 4, buttons: 2 },
+      );
+      expect(engine.scene.size).toBe(0);
+    });
+
+    it('starts a new stroke when the press is far from the grip, deselecting the shape', () => {
+      drawRect();
+      settings = { ...settings, tool: 'pen' };
+      stroke(
+        [
+          [400, 400],
+          [450, 450],
+        ],
+        { pointerId: 3 },
+      );
+      expect(engine.scene.size).toBe(2);
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 100, h: 60 });
+    });
+
+    it('keeps a handle reachable on a small shape: the nearer of grip and handle wins', () => {
+      settings = { ...settings, tool: 'rect' };
+      stroke([
+        [100, 100],
+        [130, 120],
+      ]); // 30x20, center (115,110), handle se at (130,120)
+      stroke(
+        [
+          [130, 120],
+          [160, 150],
+        ],
+        { pointerId: 3 },
+      );
+      expect(boxOf()).toEqual({ x: 100, y: 100, w: 60, h: 50 }); // resized, not moved
+    });
+
+    describe('selection by area (marquee)', () => {
+      function drawThings(): void {
+        settings = { ...settings, tool: 'rect' };
+        stroke([
+          [100, 100],
+          [160, 140],
+        ]); // rect A
+        settings = { ...settings, tool: 'pen' };
+        stroke([
+          [200, 100],
+          [230, 130],
+          [260, 110],
+        ]); // freehand B
+        settings = { ...settings, tool: 'rect' };
+        stroke([
+          [500, 400],
+          [560, 440],
+        ]); // rect C, far away
+        settings = { ...settings, tool: 'select' };
+      }
+
+      it('selects every item inside the dragged rectangle, shapes and strokes alike (FR-27)', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        const ids = engine.scene.list().map((i) => i.id);
+        expect(engine.groupIds).toEqual([ids[0], ids[1]]);
+        expect(engine.hasSelection).toBe(true);
+        expect(engine.selected).toBeNull(); // a group has no resize handles
+      });
+
+      it('leaves out items that are only partly inside', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [240, 200],
+          ],
+          { pointerId: 5 },
+        );
+        const ids = engine.scene.list().map((i) => i.id);
+        expect(engine.selected?.id).toBe(ids[0]); // only the rect; the stroke reaches x=260
+        expect(engine.groupIds).toEqual([]);
+      });
+
+      it('selects a single shape as usual, with handles', () => {
+        drawThings();
+        stroke(
+          [
+            [480, 380],
+            [600, 460],
+          ],
+          { pointerId: 5 },
+        );
+        expect(engine.groupIds).toEqual([]);
+        expect(engine.selected?.id).toBe(engine.scene.list()[2]?.id);
+      });
+
+      it('selects nothing, and clears the old selection, for an empty area or a tap', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        stroke(
+          [
+            [700, 80],
+            [760, 120],
+          ],
+          { pointerId: 6 },
+        );
+        expect(engine.hasSelection).toBe(false);
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 7 },
+        );
+        stroke([[900, 900]], { pointerId: 8 });
+        expect(engine.hasSelection).toBe(false);
+      });
+
+      it('ignores temporary ink', () => {
+        settings = { ...settings, tool: 'pen', temporary: true };
+        stroke([
+          [200, 100],
+          [230, 130],
+        ]);
+        settings = { ...settings, tool: 'select' };
+        stroke(
+          [
+            [150, 50],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        expect(engine.hasSelection).toBe(false);
+      });
+
+      it('moves the whole group by its grip, as one undo step', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        // The box around the group is x 100..260, y 100..140: center (180, 120).
+        stroke(
+          [
+            [180, 120],
+            [230, 180],
+          ],
+          { pointerId: 6 },
+        );
+        const [a, b] = engine.scene.list();
+        expect(a?.kind === 'shape' && a.box).toEqual({ x: 150, y: 160, w: 60, h: 40 });
+        expect(b?.kind === 'freehand' && b.points[0]).toEqual([250, 160]);
+        engine.undo();
+        const [a2, b2] = engine.scene.list();
+        expect(a2?.kind === 'shape' && a2.box).toEqual({ x: 100, y: 100, w: 60, h: 40 });
+        expect(b2?.kind === 'freehand' && b2.points[0]).toEqual([200, 100]);
+        engine.redo();
+        expect(engine.scene.list()[0]?.kind === 'shape').toBe(true);
+        expect((engine.scene.list()[0] as { box: { x: number } }).box.x).toBe(150);
+      });
+
+      it('moves the group with the Select tool by pressing anywhere inside its box', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        stroke(
+          [
+            [120, 110],
+            [140, 110],
+          ],
+          { pointerId: 6 },
+        );
+        const a = engine.scene.list()[0];
+        expect(a?.kind === 'shape' && a.box.x).toBe(120);
+      });
+
+      it('does not start a move from far away: it makes a new selection instead', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        stroke(
+          [
+            [480, 380],
+            [600, 460],
+          ],
+          { pointerId: 6 },
+        );
+        expect(engine.groupIds).toEqual([]);
+        expect(engine.selected?.id).toBe(engine.scene.list()[2]?.id);
+      });
+
+      it('deletes the whole group as one step and brings it back in order with undo', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        const before = engine.scene.list().map((i) => i.id);
+        engine.deleteSelected();
+        expect(engine.scene.size).toBe(1);
+        expect(engine.hasSelection).toBe(false);
+        engine.undo();
+        expect(engine.scene.list().map((i) => i.id)).toEqual(before);
+      });
+
+      it('restores the group when a move is cancelled', () => {
+        drawThings();
+        stroke(
+          [
+            [80, 80],
+            [300, 200],
+          ],
+          { pointerId: 5 },
+        );
+        engine.pointerDown(sample({ x: 180, y: 120, pointerId: 6 }));
+        engine.pointerMove(sample({ x: 260, y: 220, pointerId: 6 }));
+        engine.cancel();
+        const a = engine.scene.list()[0];
+        expect(a?.kind === 'shape' && a.box.x).toBe(100);
+      });
     });
 
     it('treats a tap on the shape as a selection, not a move', () => {

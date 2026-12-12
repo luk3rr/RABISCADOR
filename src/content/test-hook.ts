@@ -12,6 +12,17 @@ document.addEventListener('rabiscador-test-toggle', () => {
   globalThis.__rabiscador?.toggle();
 });
 
+/** Turns the extension on if it is off (a reload may already have brought it back by itself). */
+document.addEventListener('rabiscador-test-on', () => {
+  globalThis.__rabiscador?.activate();
+});
+
+/** Takes a screenshot of the given kind ('visible' or 'full'); the bar has only the visible one. */
+document.addEventListener('rabiscador-test-shot', (event) => {
+  const detail: unknown = (event as CustomEvent<unknown>).detail;
+  void globalThis.__rabiscador?.takeScreenshot(detail === 'full' ? 'full' : 'visible');
+});
+
 /** Applies settings given as a JSON string (a string crosses the page/content-script boundary). */
 document.addEventListener('rabiscador-test-settings', (event) => {
   const detail: unknown = (event as CustomEvent<unknown>).detail;

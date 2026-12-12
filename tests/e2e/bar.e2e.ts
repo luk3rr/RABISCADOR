@@ -12,7 +12,7 @@ let h: Harness;
 beforeAll(async () => {
   h = await startHarness();
   await h.driver.get(`${h.baseUrl}/index.html`);
-  await h.toggle();
+  await h.activate();
   await h.driver.wait(async () => (await h.items()) === 0, 5000);
 });
 

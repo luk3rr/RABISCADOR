@@ -19,7 +19,7 @@ afterAll(async () => {
 
 async function open(page: string): Promise<void> {
   await h.driver.get(`${h.baseUrl}/${page}`);
-  await h.toggle();
+  await h.activate();
   await h.driver.wait(async () => (await h.items()) === 0, 5000);
   await h.settings({ inputMode: 'penAndFinger', saveEnabled: false });
 }

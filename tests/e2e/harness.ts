@@ -46,6 +46,8 @@ export interface Harness {
   ): Promise<void>;
   /** Asks the test hook to toggle the extension and waits for the UI to match. */
   toggle(): Promise<void>;
+  /** Asks the test hook to turn the extension on (idempotent: a reload may have done it already). */
+  activate(): Promise<void>;
   /** Applies a partial settings object through the test hook. */
   settings(partial: Record<string, unknown>): Promise<void>;
   /** Writes values into storage.local through the test hook. */
@@ -201,6 +203,16 @@ export async function startHarness(): Promise<Harness> {
       await driver.executeScript(
         "document.dispatchEvent(new CustomEvent('rabiscador-test-toggle'))",
       );
+    },
+    async activate() {
+      await driver.wait(
+        async () =>
+          await driver.executeScript<boolean>(
+            "return document.documentElement.dataset.rabiscadorHook === '1'",
+          ),
+        10000,
+      );
+      await driver.executeScript("document.dispatchEvent(new CustomEvent('rabiscador-test-on'))");
     },
     async settings(partial) {
       await driver.executeScript(

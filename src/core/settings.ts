@@ -22,6 +22,8 @@ export interface Settings {
   readonly inputMode: InputModeSetting;
   readonly saveEnabled: boolean;
   readonly forcePen: boolean;
+  /** Shows a panel with the raw pen events (to find out what a pen really sends). */
+  readonly diagnostics: boolean;
 }
 
 export const PALETTE: readonly string[] = [
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   inputMode: 'auto',
   saveEnabled: false,
   forcePen: false,
+  diagnostics: false,
 };
 
 const TOOLS: readonly Tool[] = [
@@ -134,5 +137,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     inputMode: pick(raw['inputMode'], INPUT_MODES, d.inputMode),
     saveEnabled: typeof raw['saveEnabled'] === 'boolean' ? raw['saveEnabled'] : d.saveEnabled,
     forcePen: typeof raw['forcePen'] === 'boolean' ? raw['forcePen'] : d.forcePen,
+    diagnostics: typeof raw['diagnostics'] === 'boolean' ? raw['diagnostics'] : d.diagnostics,
   };
 }

@@ -12,7 +12,9 @@ export type Command =
   | { readonly type: 'add'; readonly item: Item }
   | { readonly type: 'remove'; readonly item: Item; readonly position: number }
   | { readonly type: 'update'; readonly before: Item; readonly after: Item }
-  | { readonly type: 'clear'; readonly items: readonly Item[] };
+  | { readonly type: 'clear'; readonly items: readonly Item[] }
+  /** Several commands that undo and redo as one step (a group move, a group delete). */
+  | { readonly type: 'batch'; readonly commands: readonly Command[] };
 
 const DEFAULT_LIMIT = 200;
 
@@ -30,6 +32,9 @@ function apply(scene: Scene, command: Command): void {
     case 'clear':
       scene.clear();
       break;
+    case 'batch':
+      for (const inner of command.commands) apply(scene, inner);
+      break;
   }
 }
 
@@ -46,6 +51,9 @@ function reverse(scene: Scene, command: Command): void {
       break;
     case 'clear':
       for (const item of command.items) scene.add(item);
+      break;
+    case 'batch':
+      for (const inner of [...command.commands].reverse()) reverse(scene, inner);
       break;
   }
 }

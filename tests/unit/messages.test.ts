@@ -16,3 +16,14 @@ describe('isToggleMessage', () => {
     expect(isToggleMessage(value)).toBe(false);
   });
 });
+
+describe('active-changed and activate messages', () => {
+  it('recognizes them and nothing else', async () => {
+    const { isActivateMessage, isActiveChangedMessage } = await import('../../src/shared/messages');
+    expect(isActiveChangedMessage({ type: 'active-changed', active: true })).toBe(true);
+    expect(isActiveChangedMessage({ type: 'active-changed', active: 'yes' })).toBe(false);
+    expect(isActiveChangedMessage({ type: 'toggle' })).toBe(false);
+    expect(isActivateMessage({ type: 'activate' })).toBe(true);
+    expect(isActivateMessage(null)).toBe(false);
+  });
+});

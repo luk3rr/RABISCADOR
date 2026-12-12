@@ -19,7 +19,7 @@ afterAll(async () => {
 
 async function open(page: string): Promise<void> {
   await h.driver.get(`${h.baseUrl}/${page}`);
-  await h.toggle();
+  await h.activate();
   await h.driver.wait(async () => (await h.items()) === 0, 5000);
   // Settings are remembered between page loads (FR-17), so every test starts from a known state.
   await h.settings({
@@ -86,7 +86,7 @@ describe('drawing engine (FR-2..FR-8)', () => {
       await h.driver.wait(async () => (await geometry()).every((d) => d === 0), 5000);
       await h.drag('mouse', [100, 150], [260, 150]);
       // The ink sits at the pointer's row (the line is 3px wide at y=150).
-      expect(await inkIn(100, 146, 160, 8)).toBeGreaterThan(0);
+      await waitInk([100, 146, 160, 8], true);
       expect(await inkIn(100, 190, 160, 8)).toBe(0);
     } finally {
       await h.driver.manage().window().setRect(original);
@@ -98,6 +98,38 @@ describe('drawing engine (FR-2..FR-8)', () => {
     await h.drag('mouse', [100, 150], [260, 260]);
     expect(await h.items()).toBe(1);
     expect(await h.ink()).toBeGreaterThan(0);
+  });
+
+  it('moves a shape by holding its center and dragging, in the same tool (FR-22)', async () => {
+    await h.settings({ tool: 'rect' });
+    await h.drag('mouse', [100, 150], [260, 260]); // center (180, 205), now selected
+    expect(await h.items()).toBe(1);
+    await waitInk([95, 190, 10, 30], true); // the left edge is at x=100
+    await h.drag('mouse', [180, 205], [300, 205]); // grab the center grip, move 120 px right
+    expect(await h.items()).toBe(1);
+    await waitInk([95, 190, 10, 30], false); // nothing left at the old left edge
+    await waitInk([215, 190, 10, 30], true); // the left edge is now at x=220
+  });
+
+  it('selects everything inside a dragged area with the Select tool and deletes it (FR-27)', async () => {
+    await h.settings({ tool: 'rect' });
+    await h.drag('mouse', [100, 150], [260, 260]);
+    await h.settings({ tool: 'pen' });
+    await h.drag('mouse', [100, 300], [300, 300]);
+    await h.drag('mouse', [900, 150], [1000, 200]); // outside the area
+    expect(await h.items()).toBe(3);
+    await h.settings({ tool: 'select' });
+    await h.drag('mouse', [60, 100], [400, 340]);
+    const deleteButton =
+      "return document.getElementById('rabiscador-host').shadowRoot.querySelector('button[title=\"Delete selected shape\"]')";
+    await h.driver.wait(
+      async () =>
+        !(await h.driver.executeScript<boolean>(`return ${deleteButton.slice(7)}.hidden`)),
+      5000,
+      'the delete button did not show for the selection',
+    );
+    await h.driver.executeScript(`${deleteButton.slice(7)}.click()`);
+    await h.driver.wait(async () => (await h.items()) === 1, 5000, 'the group was not deleted');
   });
 
   it('draws with the highlighter', async () => {

@@ -156,7 +156,7 @@
     "message": "Show them automatically"
   },
   "opt_auto_text": {
-    "message": "Let Rabiscador show saved drawings as soon as a page opens, without clicking the button. This needs permission to run on all sites, which is asked only when you press the button below. The script that does it only checks whether the page has saved drawings."
+    "message": "Let Rabiscador show saved drawings as soon as a page opens, without clicking the button. This needs permission to run on all sites, which is asked only when you press the button below. The same permission keeps the bar on after you reload a page of the same site. The script that does it only checks whether the page has saved drawings."
   },
   "opt_auto_on": {
     "message": "Show saved drawings automatically"
@@ -190,5 +190,41 @@
   },
   "opt_forget_one_confirm": {
     "message": "Delete the saved drawings of this page?"
+  },
+  "hint_tool_pen": {
+    "message": "Pen: freehand drawing"
+  },
+  "hint_tool_highlighter": {
+    "message": "Highlighter: wide, see-through stroke"
+  },
+  "hint_tool_rect": {
+    "message": "Rectangle: drag to draw"
+  },
+  "hint_tool_ellipse": {
+    "message": "Circle: drag to draw"
+  },
+  "hint_tool_triangle": {
+    "message": "Triangle: drag to draw"
+  },
+  "hint_tool_eraser": {
+    "message": "Eraser: sweep over what to erase (tap again to go back)"
+  },
+  "hint_tool_select": {
+    "message": "Select: tap a shape to move or resize it"
+  },
+  "hint_clear": {
+    "message": "Clear all: removes every drawing (can be undone)"
+  },
+  "hint_pause_on": {
+    "message": "Scroll page on: touch scrolls the page and nothing is drawn"
+  },
+  "hint_pause_off": {
+    "message": "Drawing back: the pen draws again"
+  },
+  "set_diagnostics": {
+    "message": "Pen diagnostics (shows the events the pen sends)"
+  },
+  "hint_eraser_off": {
+    "message": "Eraser off: back to the previous tool"
   }
 }

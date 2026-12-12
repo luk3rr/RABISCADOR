@@ -5,7 +5,7 @@
  */
 
 import { shapeVertices } from '../core/shapes';
-import type { Item, Point } from '../core/types';
+import type { FreehandItem, Item, Point } from '../core/types';
 import type { Frame } from './anchor';
 
 /**
@@ -69,4 +69,45 @@ function traceFreehand(
     const p = points[i];
     if (p) ctx.lineTo(p[0] + ox, p[1] + oy);
   }
+}
+
+/**
+ * Paints only the part of an opaque, glow-free stroke from point `from` on, so a stroke that is
+ * being drawn costs the new segments per frame instead of the whole path (which grows with the
+ * stroke). Segments of a translucent or glowing stroke would overlap and darken, so those are
+ * always painted whole.
+ */
+export function drawFreehandTail(
+  ctx: CanvasRenderingContext2D,
+  item: FreehandItem,
+  frame: Frame,
+  from: number,
+): void {
+  const start = item.points[from];
+  if (!start) return;
+  const [ox, oy] = frame.origin;
+  ctx.save();
+  if (frame.clip) {
+    ctx.beginPath();
+    ctx.rect(frame.clip.x, frame.clip.y, frame.clip.w, frame.clip.h);
+    ctx.clip();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = item.style.color;
+  ctx.lineWidth = item.style.width;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(start[0] + ox, start[1] + oy);
+  for (let i = from + 1; i < item.points.length; i++) {
+    const p = item.points[i];
+    if (p) ctx.lineTo(p[0] + ox, p[1] + oy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** True when a stroke can be painted segment by segment (see {@link drawFreehandTail}). */
+export function canPaintIncrementally(item: Item): item is FreehandItem {
+  return item.kind === 'freehand' && item.style.alpha === 1 && item.style.glow === 0;
 }

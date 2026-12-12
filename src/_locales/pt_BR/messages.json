@@ -156,7 +156,7 @@
     "message": "Mostrar automaticamente"
   },
   "opt_auto_text": {
-    "message": "Deixa o Rabiscador mostrar os desenhos salvos assim que a página abre, sem tocar no botão. Isso precisa de permissão para rodar em todos os sites, pedida só quando você toca no botão abaixo. O script que faz isso apenas confere se a página tem desenhos salvos."
+    "message": "Deixa o Rabiscador mostrar os desenhos salvos assim que a página abre, sem tocar no botão. Isso precisa de permissão para rodar em todos os sites, pedida só quando você toca no botão abaixo. A mesma permissão mantém a barra ligada depois de recarregar uma página do mesmo site. O script que faz isso apenas confere se a página tem desenhos salvos."
   },
   "opt_auto_on": {
     "message": "Mostrar desenhos salvos automaticamente"
@@ -190,5 +190,41 @@
   },
   "opt_forget_one_confirm": {
     "message": "Apagar os desenhos salvos desta página?"
+  },
+  "hint_tool_pen": {
+    "message": "Caneta: desenha à mão livre"
+  },
+  "hint_tool_highlighter": {
+    "message": "Marca-texto: traço largo e transparente"
+  },
+  "hint_tool_rect": {
+    "message": "Retângulo: arraste para desenhar"
+  },
+  "hint_tool_ellipse": {
+    "message": "Círculo: arraste para desenhar"
+  },
+  "hint_tool_triangle": {
+    "message": "Triângulo: arraste para desenhar"
+  },
+  "hint_tool_eraser": {
+    "message": "Borracha: passe sobre o que quer apagar (toque de novo para voltar)"
+  },
+  "hint_tool_select": {
+    "message": "Selecionar: toque numa forma para mover ou redimensionar"
+  },
+  "hint_clear": {
+    "message": "Limpar tudo: apaga todos os desenhos (dá para desfazer)"
+  },
+  "hint_pause_on": {
+    "message": "Rolar página ligado: o dedo rola a página e nada é desenhado"
+  },
+  "hint_pause_off": {
+    "message": "Desenho de volta: a caneta desenha de novo"
+  },
+  "set_diagnostics": {
+    "message": "Diagnóstico da caneta (mostra os eventos que ela envia)"
+  },
+  "hint_eraser_off": {
+    "message": "Borracha desligada: voltou à ferramenta anterior"
   }
 }

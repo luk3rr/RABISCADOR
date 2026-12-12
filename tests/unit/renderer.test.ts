@@ -136,4 +136,66 @@ describe('Renderer', () => {
     const p95 = times[Math.floor(times.length * 0.95)] ?? Infinity;
     expect(p95).toBeLessThan(16);
   });
+
+  it('paints only the new points of a stroke in progress, and the whole path when it cannot (FR-28)', () => {
+    const renderer = make(new Scene());
+    renderer.mount();
+    flush();
+    const points: [number, number][] = [
+      [10, 10],
+      [20, 20],
+    ];
+    const draft = (): Item => ({
+      id: 'draft',
+      kind: 'freehand',
+      anchor: { kind: 'page' },
+      style: { color: '#000000', width: 3, alpha: 1, glow: 0 },
+      points,
+    });
+    renderer.drafts = [draft()];
+    renderer.invalidateLive();
+    flush(); // first paint: whole
+    expect(calls).toContain('clearRect');
+    calls.length = 0;
+    points.push([30, 30], [40, 40]);
+    renderer.drafts = [draft()];
+    renderer.invalidateLive();
+    flush();
+    expect(calls).not.toContain('clearRect'); // the layer was kept, only the tail was added
+    expect(calls.filter((c) => c === 'lineTo')).toHaveLength(2); // from the last painted point
+    calls.length = 0;
+    // A translucent stroke would darken where segments overlap: painted whole every time.
+    const soft = (): Item => ({
+      ...draft(),
+      style: { color: '#000000', width: 3, alpha: 0.4, glow: 0 },
+    });
+    renderer.drafts = [soft()];
+    renderer.invalidateLive();
+    flush();
+    points.push([50, 50]);
+    calls.length = 0;
+    renderer.drafts = [soft()];
+    renderer.invalidateLive();
+    flush();
+    expect(calls).toContain('clearRect');
+  });
+
+  it('adds a committed item by painting only that item, unless a full repaint is already due', () => {
+    const scene = new Scene();
+    const renderer = make(scene);
+    renderer.mount();
+    flush();
+    calls.length = 0;
+    const item = stroke('a', 10, 10);
+    scene.add(item);
+    renderer.paintCommitted(item);
+    expect(calls).not.toContain('clearRect');
+    expect(calls).toContain('stroke');
+    renderer.invalidate(); // now a full repaint is due: the item is not painted twice
+    calls.length = 0;
+    renderer.paintCommitted(item);
+    expect(calls).not.toContain('stroke');
+    flush();
+    expect(calls).toContain('clearRect');
+  });
 });

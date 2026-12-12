@@ -5,6 +5,7 @@
  */
 
 import {
+  isActivateMessage,
   isShowRestoredMessage,
   isToggleMessage,
   type CaptureResponse,
@@ -27,11 +28,18 @@ if (globalThis.__rabiscador === undefined) {
     (message) => browser.runtime.sendMessage(message) as Promise<CaptureResponse>,
     new PageRepository(browser.storage.local),
   );
+  overlay.onActiveChange = (active) => {
+    void browser.runtime.sendMessage({ type: 'active-changed', active }).catch(() => undefined);
+  };
   globalThis.__rabiscador = overlay;
   browser.runtime.onMessage.addListener((message: unknown): Promise<ToggleResponse> | undefined => {
     if (isShowRestoredMessage(message)) {
       void overlay.showRestored();
       return undefined;
+    }
+    if (isActivateMessage(message)) {
+      overlay.activate();
+      return Promise.resolve({ active: true });
     }
     if (!isToggleMessage(message)) return undefined;
     return Promise.resolve({ active: overlay.toggle() });

@@ -49,6 +49,18 @@ describe('App (input wiring)', () => {
     expect(document.getElementById('rabiscador-host')).toBeNull();
   });
 
+  it('tells the background when it turns on or off, and activate() is idempotent (FR-26)', () => {
+    const overlay = makeOverlay();
+    const changes: boolean[] = [];
+    overlay.onActiveChange = (active) => changes.push(active);
+    overlay.activate();
+    overlay.activate();
+    expect(overlay.isActive()).toBe(true);
+    overlay.toggle();
+    expect(overlay.isActive()).toBe(false);
+    expect(changes).toEqual([true, false]);
+  });
+
   it('records the pointer type of the last input for pen, touch and mouse', () => {
     const overlay = makeOverlay();
     overlay.toggle();

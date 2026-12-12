@@ -19,7 +19,7 @@ afterAll(async () => {
 
 async function open(page: string): Promise<void> {
   await h.driver.get(`${h.baseUrl}/${page}`);
-  await h.toggle();
+  await h.activate();
   await h.driver.wait(async () => (await h.items()) >= 0, 5000);
 }
 
@@ -79,6 +79,15 @@ describe('saved drawings (FR-13, FR-14)', () => {
     // The test build holds the host permission; the setting makes the background register restore.js.
     await h.storage({ autoRestore: true });
     await h.driver.sleep(1500);
+    // Turned off first: a reload with the bar on would bring the whole bar back (FR-26), and this
+    // test is about the drawing alone coming back without the bar.
+    await inBar('root.querySelector(\'button[title="Turn Rabiscador off"]\').click()');
+    await h.driver.wait(
+      async () =>
+        await h.driver.executeScript<boolean>("return !document.getElementById('rabiscador-host')"),
+      5000,
+    );
+    await h.driver.sleep(500);
 
     await h.driver.get(`${h.baseUrl}/index.html`);
     await h.driver.wait(

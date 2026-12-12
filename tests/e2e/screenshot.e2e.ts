@@ -14,7 +14,7 @@ let h: Harness;
 beforeAll(async () => {
   h = await startHarness();
   await h.driver.get(`${h.baseUrl}/index.html`);
-  await h.toggle();
+  await h.activate();
   await h.driver.wait(async () => (await h.items()) === 0, 5000);
   await h.settings({
     inputMode: 'penAndFinger',
@@ -38,11 +38,19 @@ interface Shot {
   type: string;
 }
 
-async function shoot(label: 'Screenshot of the visible area' | 'Screenshot of the whole page') {
+async function shoot(kind: 'visible' | 'full') {
   await h.driver.executeScript('delete document.documentElement.dataset.rabiscadorShot');
-  await h.driver.executeScript(
-    `document.getElementById('rabiscador-host').shadowRoot.querySelector('button[title="${label}"]').click()`,
-  );
+  if (kind === 'visible') {
+    // The visible-area capture is the camera button of the bar (the only capture button).
+    await h.driver.executeScript(
+      "document.getElementById('rabiscador-host').shadowRoot.querySelector('button[title=\"Screenshot of the visible area\"]').click()",
+    );
+  } else {
+    // The whole-page capture has no button (owner decision D3); it is kept and tested through a hook.
+    await h.driver.executeScript(
+      "document.dispatchEvent(new CustomEvent('rabiscador-test-shot', { detail: 'full' }))",
+    );
+  }
   await h.driver.wait(
     async () =>
       await h.driver.executeScript<boolean>(
@@ -64,7 +72,7 @@ describe('screenshot (FR-15, FR-16)', () => {
   it('saves the visible area with the drawing and without the bar', async () => {
     await h.drag('mouse', [100, 200], [400, 200]);
     await h.driver.wait(async () => (await h.ink()) > 0, 5000);
-    const shot = await shoot('Screenshot of the visible area');
+    const shot = await shoot('visible');
     expect(shot.type).toBe('image/png');
     expect(shot.ink).toBeGreaterThan(500);
     expect(shot.bottomNonWhite).toBe(0);
@@ -83,6 +91,12 @@ describe('screenshot (FR-15, FR-16)', () => {
     );
     const [name] = pngFiles();
     expect(name).toMatch(/^rabiscador-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.png$/);
+    // The browser may still be writing the file when its name first shows up.
+    await h.driver.wait(
+      () => Promise.resolve(readFileSync(join(h.downloadDir, name ?? '')).length > 8),
+      10000,
+      'the downloaded file stayed empty',
+    );
     const bytes = readFileSync(join(h.downloadDir, name ?? ''));
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
   });
@@ -92,7 +106,7 @@ describe('screenshot (FR-15, FR-16)', () => {
     await h.drag('mouse', [100, 200], [400, 200]);
     await h.driver.wait(async () => (await h.items()) === 2, 5000);
     await h.driver.executeScript('window.scrollTo(0, 0)');
-    const shot = await shoot('Screenshot of the whole page');
+    const shot = await shoot('full');
     const innerHeight = await h.driver.executeScript<number>('return window.innerHeight');
     expect(shot.h).toBeGreaterThan(innerHeight * 2);
     // Two strokes of the same size: the one at y=1700 is in the image as well.

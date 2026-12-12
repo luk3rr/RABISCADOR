@@ -8,6 +8,7 @@ import { LIMITS, PALETTE, styleGroup, type Settings } from '../core/settings';
 import type { InputModeSetting } from '../core/input';
 import type { Tool } from '../core/types';
 import { t } from '../shared/i18n';
+import { icon, type IconName } from './icons';
 
 /** What the bar can ask the application to do. */
 export interface BarActions {
@@ -16,7 +17,7 @@ export interface BarActions {
   redo(): void;
   clear(): void;
   deleteSelected(): void;
-  screenshot(kind: 'visible' | 'full'): void;
+  screenshot(): void;
   forgetPage(): void;
   togglePause(): void;
   close(): void;
@@ -31,14 +32,14 @@ export interface BarState {
   readonly mode: 'penOnly' | 'penAndFinger';
 }
 
-const TOOLS: readonly { tool: Tool; glyph: string }[] = [
-  { tool: 'pen', glyph: '✎' },
-  { tool: 'highlighter', glyph: '🖍' },
-  { tool: 'rect', glyph: '▭' },
-  { tool: 'ellipse', glyph: '◯' },
-  { tool: 'triangle', glyph: '△' },
-  { tool: 'eraser', glyph: '⌫' },
-  { tool: 'select', glyph: '⬚' },
+const TOOLS: readonly { tool: Tool; icon: IconName }[] = [
+  { tool: 'pen', icon: 'pen' },
+  { tool: 'highlighter', icon: 'highlighter' },
+  { tool: 'rect', icon: 'rect' },
+  { tool: 'ellipse', icon: 'ellipse' },
+  { tool: 'triangle', icon: 'triangle' },
+  { tool: 'eraser', icon: 'eraser' },
+  { tool: 'select', icon: 'select' },
 ];
 
 const MODES: readonly InputModeSetting[] = ['auto', 'penOnly', 'penAndFinger'];
@@ -83,6 +84,7 @@ const STYLE = `
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.3);
   display: grid; gap: 8px; }
 .panel[hidden], .bar [hidden] { display: none; }
+svg { display: block; margin: auto; pointer-events: none; }
 button { min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px;
   background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--on); color: var(--onfg); border-color: var(--on); }
@@ -101,6 +103,10 @@ select { min-height: 36px; font: inherit; }
 .toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 2147483647;
   max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #202124; color: #fff;
   font: 14px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.diag { position: fixed; left: 8px; top: 8px; z-index: 2147483647; margin: 0; max-width: 92vw;
+  padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.82); color: #9fe870;
+  font: 11px/1.3 ui-monospace, monospace; white-space: pre-wrap; pointer-events: none; }
+.diag[hidden] { display: none; }
 .toast.error { background: #b3261e; }
 .toast[hidden] { display: none; }
 `;
@@ -137,10 +143,14 @@ export class Bar {
   private readonly temporary: HTMLInputElement;
   private readonly modeSelect: HTMLSelectElement;
   private readonly forcePen: HTMLInputElement;
+  private readonly diagBox: HTMLInputElement;
+  private readonly diagPanel: HTMLElement;
   private readonly saveBox: HTMLInputElement;
   private readonly forgetBtn: HTMLButtonElement;
   private readonly toolsAndMore: HTMLElement[] = [];
   private minimized = false;
+  /** The tool to go back to when the eraser button is pressed again. */
+  private toolBeforeEraser: Tool = 'pen';
   private readonly toastBox: HTMLElement;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -150,17 +160,39 @@ export class Bar {
     private readonly actions: BarActions,
   ) {
     const d = doc;
-    const button = (label: string, glyph: string, onClick: () => void): HTMLButtonElement => {
-      const b = make(d, 'button', { type: 'button', title: label, 'aria-label': label }, glyph);
-      b.addEventListener('click', onClick);
+    // Every button names itself in a short toast when pressed: a tablet has no tooltips. `hint`
+    // is a message key (or a function giving one) for buttons that need more than their label.
+    const button = (
+      label: string,
+      glyph: IconName | '',
+      onClick: () => void,
+      hint?: string | (() => string) | false,
+    ): HTMLButtonElement => {
+      const b = make(d, 'button', { type: 'button', title: label, 'aria-label': label });
+      if (glyph) b.append(icon(d, glyph));
+      b.addEventListener('click', () => {
+        onClick();
+        if (hint !== false) this.toast(typeof hint === 'function' ? hint() : (hint ?? label));
+      });
       return b;
     };
 
     const tools = make(d, 'div', { class: 'grp', role: 'group', 'aria-label': t('bar_label') });
-    for (const { tool, glyph } of TOOLS) {
-      const b = button(t(`tool_${tool}`), glyph, () => {
-        actions.update({ tool });
-      });
+    for (const { tool, icon: glyph } of TOOLS) {
+      const b = button(
+        t(`tool_${tool}`),
+        glyph,
+        () => {
+          // The eraser toggles: pressing it again returns to the tool used before (the S Pen
+          // button cannot be read in Firefox, so this is the quick way back and forth).
+          if (tool === 'eraser' && this.current().tool === 'eraser') {
+            actions.update({ tool: this.toolBeforeEraser });
+          } else actions.update({ tool });
+        },
+        tool === 'eraser'
+          ? () => t(this.current().tool === 'eraser' ? 'hint_tool_eraser' : 'hint_eraser_off')
+          : t(`hint_tool_${tool}`),
+      );
       b.setAttribute('aria-pressed', 'false');
       this.toolButtons.set(tool, b);
       tools.append(b);
@@ -168,9 +200,14 @@ export class Bar {
 
     const colors = make(d, 'div', { class: 'grp' });
     for (const color of PALETTE) {
-      const b = button(t('color_named', color), '', () => {
-        this.setColor(color);
-      });
+      const b = button(
+        t('color_named', color),
+        '',
+        () => {
+          this.setColor(color);
+        },
+        false,
+      );
       b.classList.add('sw');
       b.style.background = color;
       b.setAttribute('aria-pressed', 'false');
@@ -187,40 +224,77 @@ export class Bar {
     });
     colors.append(this.custom);
 
-    this.undoBtn = button(t('action_undo'), '↶', () => {
+    this.undoBtn = button(t('action_undo'), 'undo', () => {
       actions.undo();
     });
-    this.redoBtn = button(t('action_redo'), '↷', () => {
+    this.redoBtn = button(t('action_redo'), 'redo', () => {
       actions.redo();
     });
-    const clearBtn = button(t('action_clear'), '🗑', () => {
-      actions.clear();
-    });
-    this.deleteBtn = button(t('action_delete'), '⌦', () => {
-      actions.deleteSelected();
-    });
+    const clearBtn = button(
+      t('action_clear'),
+      'clear',
+      () => {
+        actions.clear();
+      },
+      t('hint_clear'),
+    );
+    this.deleteBtn = button(
+      t('action_delete'),
+      'deleteSelected',
+      () => {
+        actions.deleteSelected();
+      },
+      false,
+    );
     this.deleteBtn.hidden = true;
-    const shotBtn = button(t('action_shot_visible'), '📷', () => {
-      actions.screenshot('visible');
-    });
-    const fullBtn = button(t('action_shot_full'), '🖼', () => {
-      actions.screenshot('full');
-    });
-    this.pauseBtn = button(t('action_pause'), '✋', () => {
-      actions.togglePause();
-    });
+    const shotBtn = button(
+      t('action_shot_visible'),
+      'camera',
+      () => {
+        actions.screenshot();
+      },
+      false,
+    );
+    this.pauseBtn = button(
+      t('action_pause'),
+      'pause',
+      () => {
+        actions.togglePause();
+      },
+      () =>
+        t(
+          this.pauseBtn.getAttribute('aria-pressed') === 'true'
+            ? 'hint_pause_on'
+            : 'hint_pause_off',
+        ),
+    );
     this.pauseBtn.setAttribute('aria-pressed', 'false');
-    this.settingsBtn = button(t('action_settings'), '⚙', () => {
-      this.panel.hidden = !this.panel.hidden;
-      this.settingsBtn.setAttribute('aria-pressed', String(!this.panel.hidden));
-    });
+    this.settingsBtn = button(
+      t('action_settings'),
+      'settings',
+      () => {
+        this.panel.hidden = !this.panel.hidden;
+        this.settingsBtn.setAttribute('aria-pressed', String(!this.panel.hidden));
+      },
+      false,
+    );
     this.settingsBtn.setAttribute('aria-pressed', 'false');
-    this.minBtn = button(t('action_minimize'), '▾', () => {
-      this.setMinimized(!this.minimized);
-    });
-    const closeBtn = button(t('bar_close'), '✕', () => {
-      actions.close();
-    });
+    this.minBtn = button(
+      t('action_minimize'),
+      'collapse',
+      () => {
+        this.setMinimized(!this.minimized);
+      },
+      false,
+    );
+    const closeBtn = button(
+      t('bar_close'),
+      'close',
+      () => {
+        actions.close();
+      },
+      false,
+    );
     this.penNote = make(d, 'span', { class: 'pen', role: 'status' });
 
     const actionGroup = make(
@@ -233,7 +307,6 @@ export class Bar {
       clearBtn,
       this.pauseBtn,
       shotBtn,
-      fullBtn,
       this.settingsBtn,
     );
     this.toolsAndMore.push(tools, colors, actionGroup, this.penNote);
@@ -281,6 +354,18 @@ export class Bar {
       actions.update({ saveEnabled: this.saveBox.checked });
     });
     this.panel.append(make(d, 'label', { class: 'plain' }, t('set_save'), this.saveBox));
+    this.diagBox = make(d, 'input', { type: 'checkbox' });
+    this.diagBox.addEventListener('change', () => {
+      actions.update({ diagnostics: this.diagBox.checked });
+    });
+    this.panel.append(make(d, 'label', { class: 'plain' }, t('set_diagnostics'), this.diagBox));
+    this.diagPanel = make(d, 'pre', {
+      class: 'diag',
+      role: 'log',
+      'aria-label': t('set_diagnostics'),
+    });
+    this.diagPanel.hidden = true;
+
     this.forgetBtn = make(d, 'button', { type: 'button' }, t('forget_page'));
     this.forgetBtn.style.fontSize = '14px';
     let armed: ReturnType<typeof setTimeout> | undefined;
@@ -302,7 +387,7 @@ export class Bar {
     this.panel.append(this.forgetBtn);
 
     applyStyle(root, d, STYLE);
-    root.append(this.panel, this.bar, this.toastBox);
+    root.append(this.panel, this.bar, this.toastBox, this.diagPanel);
   }
 
   private settingsSnapshot: Settings | null = null;
@@ -362,11 +447,17 @@ export class Bar {
     this.minimized = value;
     for (const part of this.toolsAndMore) part.hidden = value;
     this.bar.classList.toggle('min', value);
-    this.minBtn.textContent = value ? '▴' : '▾';
+    this.minBtn.replaceChildren(icon(this.doc, value ? 'expand' : 'collapse'));
     const label = t(value ? 'action_expand' : 'action_minimize');
     this.minBtn.title = label;
     this.minBtn.setAttribute('aria-label', label);
     if (value) this.panel.hidden = true;
+  }
+
+  /** Shows the pen diagnostics text (empty hides the panel). */
+  showDiagnostics(text: string): void {
+    this.diagPanel.textContent = text;
+    this.diagPanel.hidden = text === '';
   }
 
   /** Closes the settings panel; returns true when it was open (so Escape can use it). */
@@ -380,6 +471,7 @@ export class Bar {
   /** Brings every control in line with the settings and the runtime state. */
   sync(settings: Settings, state: BarState, canUndo: boolean, canRedo: boolean): void {
     this.settingsSnapshot = settings;
+    if (settings.tool !== 'eraser') this.toolBeforeEraser = settings.tool;
     const group = styleGroup(settings.tool);
     for (const [tool, b] of this.toolButtons) {
       b.setAttribute('aria-pressed', String(tool === settings.tool));
@@ -408,6 +500,7 @@ export class Bar {
     this.temporary.checked = settings.temporary;
     this.modeSelect.value = settings.inputMode;
     this.forcePen.checked = settings.forcePen;
+    this.diagBox.checked = settings.diagnostics;
     this.saveBox.checked = settings.saveEnabled;
     this.penNote.textContent = state.penSeen ? t('pen_detected') : t('pen_none');
     this.bar.dataset['mode'] = state.mode;

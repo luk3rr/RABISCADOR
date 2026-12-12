@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/setti
 import { t } from '../shared/i18n';
 import type { CaptureMessage, CaptureResponse } from '../shared/messages';
 import { Bar } from './bar';
+import { Diagnostics } from './diagnostics';
 import { Engine, type PointerSample } from './engine';
 import { PointerWiring } from './pointer';
 import { Renderer } from './renderer';
@@ -33,8 +34,11 @@ export class App {
   private readonly host: HTMLElement;
   private readonly bar: Bar;
   private readonly wiring: PointerWiring;
+  private readonly diagnostics: Diagnostics;
   private active = false;
   private resizeObserver: ResizeObserver | null = null;
+  /** Told whenever the bar is turned on or off (the background remembers it for reloads). */
+  onActiveChange: ((active: boolean) => void) | null = null;
   /** Test hook: receives every screenshot taken (never set in the published build). */
   onScreenshot: ((blob: Blob) => void) | null = null;
   private readonly screenshotter: Screenshotter;
@@ -77,8 +81,8 @@ export class App {
       deleteSelected: () => {
         this.engine.deleteSelected();
       },
-      screenshot: (kind) => {
-        void this.takeScreenshot(kind);
+      screenshot: () => {
+        void this.takeScreenshot('visible');
       },
       forgetPage: () => {
         void this.forgetPage();
@@ -90,6 +94,9 @@ export class App {
       close: () => {
         this.setActive(false);
       },
+    });
+    this.diagnostics = new Diagnostics(doc, (text) => {
+      this.bar.showDiagnostics(text);
     });
     this.engine = new Engine({
       doc,
@@ -105,6 +112,9 @@ export class App {
       },
       onSceneChange: () => {
         this.scheduleSave();
+      },
+      onNote: (note) => {
+        this.diagnostics.note(note);
       },
     });
     this.screenshotter = new Screenshotter({
@@ -138,6 +148,11 @@ export class App {
 
   isActive(): boolean {
     return this.active;
+  }
+
+  /** Turns on if it is off (idempotent); used to bring the bar back after a reload. */
+  activate(): void {
+    this.setActive(true);
   }
 
   toggle(): boolean {
@@ -269,6 +284,7 @@ export class App {
   private setActive(value: boolean): void {
     if (value === this.active) return;
     this.active = value;
+    this.onActiveChange?.(value);
     if (value) {
       this.doc.documentElement.append(this.host);
       this.renderer.mount();
@@ -319,7 +335,11 @@ export class App {
       if (this.bar.closePanel()) event.preventDefault();
       return;
     }
-    if (!typing && (event.key === 'Delete' || event.key === 'Backspace') && this.engine.selected) {
+    if (
+      !typing &&
+      (event.key === 'Delete' || event.key === 'Backspace') &&
+      this.engine.hasSelection
+    ) {
       this.engine.deleteSelected();
       event.preventDefault();
       return;
@@ -338,7 +358,15 @@ export class App {
     this.refresh();
   }
 
+  /** The pen diagnostics listen only while the bar is on and the setting is on. */
+  private syncDiagnostics(): void {
+    const wanted = this.active && this.settings.diagnostics;
+    if (wanted && !this.diagnostics.running) this.diagnostics.start();
+    else if (!wanted && this.diagnostics.running) this.diagnostics.stop();
+  }
+
   private refresh(): void {
+    this.syncDiagnostics();
     const mode = this.engine.mode;
     this.host.dataset['penSeen'] = String(this.engine.penSeen);
     this.host.dataset['mode'] = mode;
@@ -348,7 +376,7 @@ export class App {
       {
         paused: this.engine.paused,
         penSeen: this.engine.penSeen,
-        selected: this.engine.selected !== null,
+        selected: this.engine.hasSelection,
         mode,
       },
       this.engine.history.canUndo,

@@ -7,9 +7,9 @@
 import { forceStyle } from './force-style';
 import { fadeFactor, isExpired } from '../core/fade';
 import type { Scene } from '../core/scene';
-import { anchorFromKey, anchorKey, type Item, type Rect } from '../core/types';
+import { anchorFromKey, anchorKey, type Item, type Point, type Rect } from '../core/types';
 import { frameOf, type Frame } from './anchor';
-import { drawItem } from './draw';
+import { canPaintIncrementally, drawFreehandTail, drawItem } from './draw';
 import { canvasSizeFor, sameMetrics, type ViewportMetrics } from '../core/viewport';
 
 const Z_INDEX = '2147483646';
@@ -43,9 +43,15 @@ export class Renderer {
   private livePending = false;
   private ratio = 1;
   private metrics: ViewportMetrics | null = null;
+  /** The stroke painted on the live layer so far, and how many of its points are already there. */
+  private liveDraftPoints: readonly Point[] | null = null;
+  private liveDrawn = 0;
+  private liveOrigin = '';
+  /** The overlay drew something on the live layer last time (then it must be cleared first). */
+  private overlayDrew = false;
   private mounted = false;
   /** Draws extra content on the live layer, with the context already scaled to CSS pixels. */
-  liveOverlay: ((ctx: CanvasRenderingContext2D, frameFor: FrameLookup) => void) | null = null;
+  liveOverlay: ((ctx: CanvasRenderingContext2D, frameFor: FrameLookup) => boolean) | null = null;
   /** Items shown on the live layer in addition to the overlay (the stroke being drawn). */
   drafts: readonly Item[] = [];
   /** Called after temporary items expired and were removed from the scene. */
@@ -120,8 +126,25 @@ export class Renderer {
       canvas.width = size.bufferWidth;
       canvas.height = size.bufferHeight;
     }
+    this.liveDraftPoints = null; // the buffers were cleared: paint the live layer whole
     this.invalidate();
     this.invalidateLive();
+  }
+
+  /**
+   * Adds a just-committed permanent item to the committed layer by painting only that item,
+   * instead of repainting everything (which grows with the drawing). Falls back to a full repaint
+   * when one is already due or the item cannot be placed.
+   */
+  paintCommitted(item: Item): void {
+    const ctx = this.fixed.getContext('2d');
+    const frame = this.frameLookup(item.anchor);
+    if (this.fixedPending || !ctx || !frame || item.expiresAt !== undefined) {
+      this.invalidate();
+      return;
+    }
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    drawItem(ctx, item, frame, 1, this.ratio);
   }
 
   /**
@@ -203,14 +226,37 @@ export class Renderer {
   private paintLive(): void {
     const ctx = this.live.getContext('2d');
     if (!ctx) return;
+    const draft = this.drafts.length === 1 ? this.drafts[0] : undefined;
+    const frame = draft ? this.frameLookup(draft.anchor) : null;
+    const origin = frame ? frame.origin.join(',') : '';
+    // A freehand stroke in progress grows by a few points per frame: paint just the new ones
+    // (when nothing else is on the layer and the page did not move under it).
+    if (
+      draft &&
+      frame &&
+      canPaintIncrementally(draft) &&
+      draft.points === this.liveDraftPoints &&
+      draft.points.length >= this.liveDrawn &&
+      this.liveDrawn > 0 &&
+      origin === this.liveOrigin &&
+      !this.overlayDrew
+    ) {
+      ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+      drawFreehandTail(ctx, draft, frame, this.liveDrawn - 1);
+      this.liveDrawn = draft.points.length;
+      return;
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.live.width, this.live.height);
     ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     for (const item of this.drafts) {
-      const frame = this.frameLookup(item.anchor);
-      if (frame) drawItem(ctx, item, frame, 1, this.ratio);
+      const itemFrame = this.frameLookup(item.anchor);
+      if (itemFrame) drawItem(ctx, item, itemFrame, 1, this.ratio);
     }
-    this.liveOverlay?.(ctx, this.frameLookup);
+    this.overlayDrew = this.liveOverlay?.(ctx, this.frameLookup) === true;
+    this.liveDraftPoints = draft?.kind === 'freehand' ? draft.points : null;
+    this.liveDrawn = draft?.kind === 'freehand' ? draft.points.length : 0;
+    this.liveOrigin = origin;
   }
 }
 

@@ -28,7 +28,7 @@ it.runIf(process.env['STORE_SHOTS'] === '1')(
     try {
       await h.driver.manage().window().setRect({ width: 1440, height: 800 });
       await h.driver.get(`${h.baseUrl}/demo.html`);
-      await h.toggle();
+      await h.activate();
       await h.driver.wait(async () => (await h.items()) === 0, 5000);
       await new Promise((r) => setTimeout(r, 1000));
       await set({ inputMode: 'penAndFinger', saveEnabled: false, temporary: false });

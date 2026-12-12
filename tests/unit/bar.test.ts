@@ -54,6 +54,58 @@ beforeEach(() => {
 });
 
 describe('Bar', () => {
+  it('uses one SVG icon set: every icon button holds an svg and no text glyph (FR-20)', () => {
+    for (const b of root.querySelectorAll('button:not(.sw)')) {
+      if (b.hasAttribute('aria-label') && !b.classList.contains('sw')) {
+        expect(b.querySelector('svg'), b.getAttribute('aria-label') ?? '').not.toBeNull();
+        expect(b.textContent).toBe('');
+      }
+    }
+  });
+
+  it('gives the eraser, the delete-selected and the clear-all buttons different icons (FR-21)', () => {
+    const shape = (label: string): string => button(label).querySelector('svg')?.innerHTML ?? '';
+    const shapes = [shape('tool_eraser'), shape('action_delete'), shape('action_clear')];
+    expect(new Set(shapes).size).toBe(3);
+  });
+
+  it('has a single capture button, for the visible area (FR-24)', () => {
+    const shots = Array.from(root.querySelectorAll('button')).filter((b) =>
+      b.title.startsWith('action_shot'),
+    );
+    expect(shots.map((b) => b.title)).toEqual(['action_shot_visible']);
+    shots[0]?.click();
+    expect(actions.screenshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a short hint when a tool or action button is pressed (FR-23)', () => {
+    button('tool_select').click();
+    expect(q('.toast').textContent).toBe('hint_tool_select');
+    button('action_clear').click();
+    expect(q('.toast').textContent).toBe('hint_clear');
+    button('action_undo').click();
+    expect(q('.toast').textContent).toBe('action_undo');
+  });
+
+  it('toggles the eraser: pressing it again goes back to the tool used before', () => {
+    sync({ ...DEFAULT_SETTINGS, tool: 'rect' });
+    sync({ ...DEFAULT_SETTINGS, tool: 'eraser' });
+    button('tool_eraser').click();
+    expect(actions.update).toHaveBeenLastCalledWith({ tool: 'rect' });
+    sync({ ...DEFAULT_SETTINGS, tool: 'rect' });
+    button('tool_eraser').click();
+    expect(actions.update).toHaveBeenLastCalledWith({ tool: 'eraser' });
+  });
+
+  it('explains the hand button according to its new state (FR-23)', () => {
+    button('action_pause').click();
+    expect(actions.togglePause).toHaveBeenCalled();
+    // The fake does not toggle, so the hint is the "off" one until the state is synced.
+    sync(DEFAULT_SETTINGS, { paused: true });
+    button('action_pause').click();
+    expect(q('.toast').textContent).toBe('hint_pause_on');
+  });
+
   it('labels every button and gives the toolbar a role (FR-2, NFR-7)', () => {
     expect(q('[role=toolbar]').getAttribute('aria-label')).toBe('bar_label');
     for (const b of root.querySelectorAll('button')) {

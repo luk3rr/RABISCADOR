@@ -37,3 +37,16 @@ Tests: Vitest unit tests with happy-dom; WebDriver tests in a real Firefox with 
 using a test build (`dist-test/`, never published) that adds a hook content script. Desktop pen
 input is synthetic (`PointerEvent` with `pointerType: "pen"`); the real pen pipeline was checked on
 an Android emulator (`docs/android-validation.md`) and needs the real S Pen (`docs/owner-checklist.md`).
+
+## Toolbar, selection and keep-on (261211-toolbar-and-pen)
+
+- `src/content/icons.ts`: one inline-SVG icon set (`currentColor`, built with `createElementNS`, so it
+  works in the shadow root and under a strict CSP). Every bar button shows a 2 s toast hint on tap.
+- Engine: centre grip on the selected shape (move from the centre), marquee selection with the Select
+  tool (group move/delete as one `batch` history command), freehand decimation (0.8 px).
+- Renderer: the live layer paints only the new segments of the stroke being drawn, and a committed
+  item is painted alone on the fixed canvas, so heavy scribbling no longer repaints everything.
+- `src/background/keep-on.ts`: tab-to-site map in `storage.session`; on `tabs.onUpdated` (complete) the
+  background re-injects `content.js` and sends `activate` when the site is the same.
+- `src/core/diagnostics.ts`, `src/content/diagnostics.ts`: optional event log (ring buffer of 34 lines,
+  panel updates coalesced per frame).

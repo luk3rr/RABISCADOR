@@ -16,9 +16,11 @@ Device: ______________ Firefox: ______________ Date: ______________
 
 ## S Pen button
 
-- [ ] Holding the barrel button and touching a stroke erases the whole stroke.
-- [ ] Releasing the button returns to the previous tool without touching the bar.
-- [ ] Nothing happens in the page (no menu, no text selection) while the button is held.
+- [ ] Firefox 162 on the SM-X620 does not report the barrel button (see `docs/android-validation.md`),
+      so the button cannot erase there. Use the eraser button in the bar: tap it to erase, tap it
+      again to go back to the previous tool.
+- [ ] If a future Firefox reports the button: holding it and touching a stroke erases it. The
+      setting "Show pen diagnostics" shows what the browser sends (buttons, pointer type).
 
 ## Drawing
 
@@ -29,7 +31,11 @@ Device: ______________ Firefox: ______________ Date: ______________
 
 ## Screenshot and saving
 
-- [ ] "Screenshot" saves a PNG of the visible area (the full-page option falls back to it, with a message).
+- [ ] The camera button saves a PNG of the visible area.
+- [ ] Reload the page: the bar and the drawing mode return by themselves (the all-sites permission is
+      asked once, on the first toolbar tap). With "Save this page" on, the drawing comes back too.
+- [ ] Tap a shape in Select mode: a blue dot with arrows appears at its centre; drag from it to move.
+- [ ] Drag on empty space in Select mode: everything fully inside the box is selected and moves together.
 - [ ] With "Save this page" on, a reload (via the toolbar action) restores the drawing.
 - [ ] "Forget this page" asks twice, then removes the saved drawing.
 

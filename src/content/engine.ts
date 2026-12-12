@@ -5,22 +5,35 @@
  */
 
 import { findErasable } from '../core/eraser';
+import type { Command } from '../core/history';
 import { History } from '../core/history';
 import { classify, hasPenButton, isPenLike, resolveMode, type InputMode } from '../core/input';
-import { hitHandle, inflateRect, rectFromPoints, type Handle } from '../core/geometry';
-import { moveShape, pickShape, resizeShape } from '../core/selection';
+import {
+  centerOf,
+  handlePositions,
+  hitCenter,
+  hitHandle,
+  inflateRect,
+  pointInRect,
+  rectContains,
+  rectFromPoints,
+  unionRects,
+  type Handle,
+} from '../core/geometry';
+import { itemExtent, moveShape, pickShape, resizeShape, translateItem } from '../core/selection';
 import type { Scene } from '../core/scene';
 import { styleGroup, type Settings } from '../core/settings';
 import {
   anchorFromKey,
   type Anchor,
   type Item,
+  type Rect,
   type Point,
   type ShapeKind,
   type Style,
   type ShapeItem,
 } from '../core/types';
-import { drawSelection } from './handles';
+import { drawGroup, drawMarquee, drawSelection } from './handles';
 import { anchorForElement, findScrollContainer, frameOf, toLocal } from './anchor';
 import type { Renderer } from './renderer';
 
@@ -55,11 +68,13 @@ export interface EngineDeps {
   /** True on devices with a touch screen, where seeing a pen switches `auto` to pen only. */
   readonly touchCapable: boolean;
   readonly onChange: () => void;
+  /** Pen diagnostics: told what the engine decided for each press. */
+  readonly onNote?: (note: string) => void;
   /** Called after the committed items changed (add, remove, edit, undo, redo, clear). */
   readonly onSceneChange?: () => void;
 }
 
-type ActiveAction = 'draw' | 'erase' | 'move' | 'resize';
+type ActiveAction = 'draw' | 'erase' | 'move' | 'resize' | 'marquee';
 
 interface Active {
   readonly pointerId: number;
@@ -74,13 +89,21 @@ interface Active {
   style: Style | null;
   /** For move and resize: the shape as it was, the handle dragged and where the grab started. */
   edit?: { readonly original: ShapeItem; readonly handle: Handle | null; readonly grab: Point };
+  /** For moving a group of selected items: how they were, and where the press was (viewport). */
+  group?: { readonly originals: readonly Item[]; readonly start: readonly [number, number] };
+  /** For the selection rectangle: the pointer position now (viewport). */
+  marqueeEnd?: readonly [number, number];
 }
 
 /** Pixels the pointer must travel before a touch becomes a stroke (so taps still click). */
 export const MOVE_THRESHOLD_PX = 4;
 export const ERASER_RADIUS_PX = 16;
+/** A freehand point closer than this to the previous one is dropped. */
+export const MIN_POINT_DISTANCE_PX = 0.8;
 /** How close a press must be to a handle to grab it (generous, for fingers). */
 export const HANDLE_HIT_PX = 22;
+/** How close a press must be to the center grip of the selected shape to move it. */
+export const GRIP_HIT_PX = 24;
 /** How far outside a shape's box a tap still selects it. */
 export const SELECT_TOLERANCE_PX = 8;
 
@@ -95,6 +118,8 @@ export class Engine {
   penSeen = false;
   /** The shape whose handles are shown, if any. */
   selectedId: string | null = null;
+  /** Several selected items (from the selection rectangle), moved or deleted together. */
+  groupIds: readonly string[] = [];
   private penSeenOnTouchDevice = false;
   private active: Active | null = null;
 
@@ -102,9 +127,24 @@ export class Engine {
     this.scene = deps.scene;
     this.history = new History(this.scene);
     deps.renderer.liveOverlay = (ctx, frameFor) => {
+      let drew = false;
       const shape = this.selected;
       const frame = shape ? frameFor(shape.anchor) : null;
-      if (shape && frame) drawSelection(ctx, frame, shape.box);
+      if (shape && frame) {
+        drawSelection(ctx, frame, shape.box);
+        drew = true;
+      }
+      const group = this.groupViewportBounds();
+      if (group) {
+        drawGroup(ctx, group.rects, group.union);
+        drew = true;
+      }
+      const active = this.active;
+      if (active?.action === 'marquee' && active.moved && active.marqueeEnd) {
+        drawMarquee(ctx, active.start, active.marqueeEnd);
+        drew = true;
+      }
+      return drew;
     };
   }
 
@@ -114,19 +154,67 @@ export class Engine {
     return item?.kind === 'shape' ? item : null;
   }
 
+  /** Something is selected (one shape or a group), so the delete button applies. */
+  get hasSelection(): boolean {
+    return this.selected !== null || this.groupItems().length > 0;
+  }
+
+  private groupItems(): Item[] {
+    return this.groupIds.flatMap((id) => {
+      const item = this.scene.get(id);
+      return item ? [item] : [];
+    });
+  }
+
+  /** The viewport boxes of the grouped items and the box around all of them. */
+  private groupViewportBounds(): { rects: Rect[]; union: Rect } | null {
+    const rects: Rect[] = [];
+    for (const item of this.groupItems()) {
+      const frame = frameOf(this.deps.win, this.deps.doc, item.anchor);
+      if (!frame) continue;
+      const e = itemExtent(item);
+      rects.push({ x: e.x + frame.origin[0], y: e.y + frame.origin[1], w: e.w, h: e.h });
+    }
+    const union = unionRects(rects);
+    return union ? { rects, union } : null;
+  }
+
+  /** Selects several items at once; a single shape gets its handles as usual. */
+  selectGroup(ids: readonly string[]): void {
+    const only = ids.length === 1 ? this.scene.get(ids[0] ?? '') : undefined;
+    if (only?.kind === 'shape') {
+      this.select(only.id);
+      return;
+    }
+    this.selectedId = null;
+    this.groupIds = ids;
+    this.deps.renderer.invalidateLive();
+    this.deps.onChange();
+  }
+
   select(id: string | null): void {
-    if (this.selectedId === id) return;
+    if (this.selectedId === id && this.groupIds.length === 0) return;
+    this.groupIds = [];
     this.selectedId = id;
     this.deps.renderer.invalidateLive();
     this.deps.onChange();
   }
 
-  /** Deletes the selected shape (undoable). */
+  /** Deletes the selected shape, or every item of the selected group, as one undoable step. */
   deleteSelected(): void {
-    const shape = this.selected;
-    if (!shape) return;
-    this.history.run({ type: 'remove', item: shape, position: this.scene.list().indexOf(shape) });
+    const items = this.selected ? [this.selected] : this.groupItems();
+    if (items.length === 0) return;
+    const order = this.scene.list();
+    // Highest position first, so that each stored position is still right when it is undone.
+    const commands: Command[] = items
+      .map((item) => ({ item, position: order.indexOf(item) }))
+      .sort((a, b) => b.position - a.position)
+      .map(({ item, position }) => ({ type: 'remove', item, position }));
+    this.history.run(
+      commands.length === 1 && commands[0] ? commands[0] : { type: 'batch', commands },
+    );
     this.selectedId = null;
+    this.groupIds = [];
     this.changed();
   }
 
@@ -147,10 +235,16 @@ export class Engine {
   pointerDown(sample: PointerSample): boolean {
     if (this.active) {
       // A second pointer (a pinch, a palm) cancels the stroke in progress.
-      if (this.active.pointerId !== sample.pointerId) this.cancel();
+      if (this.active.pointerId !== sample.pointerId) {
+        this.deps.onNote?.('second pointer: stroke cancelled');
+        this.cancel();
+      }
       return false;
     }
-    if (!sample.isPrimary) return false;
+    if (!sample.isPrimary) {
+      this.deps.onNote?.('ignored: not the primary pointer');
+      return false;
+    }
     const settings = this.deps.getSettings();
     if (sample.pointerType === 'pen' && !this.penSeen) {
       this.penSeen = true;
@@ -163,11 +257,26 @@ export class Engine {
       forcePen: settings.forcePen,
       paused: this.paused,
     });
+    this.deps.onNote?.(
+      `${action} (${this.mode}, tool ${settings.tool}, buttons ${String(sample.buttons)})`,
+    );
     if (action === 'ignore') return false;
     if (action !== 'erase' && this.beginEdit(sample, action === 'select')) return true;
     if (action === 'select') {
       this.select(null);
-      return false;
+      this.active = {
+        pointerId: sample.pointerId,
+        pen: isPenLike(sample, settings.forcePen),
+        start: [sample.x, sample.y],
+        anchor: { kind: 'page' },
+        action: 'marquee',
+        moved: false,
+        draftKind: null,
+        points: [],
+        startLocal: null,
+        style: null,
+      };
+      return true;
     }
     if (action === 'draw') this.select(null);
 
@@ -198,13 +307,19 @@ export class Engine {
     const positions: readonly (readonly [number, number])[] =
       sample.trail && sample.trail.length > 0 ? sample.trail : [[sample.x, sample.y]];
 
+    if (active.action === 'marquee') return this.marqueeMove(active, sample);
+    if (active.group) return this.groupMove(active, sample);
     if (active.edit) return this.editMove(active, sample);
     if (!active.moved) {
       if (Math.hypot(sample.x - active.start[0], sample.y - active.start[1]) < MOVE_THRESHOLD_PX) {
         return false;
       }
       active.moved = true;
-      if (active.action === 'draw') this.beginDraft(active);
+      // The pen button already down when the stroke starts moving erases from the first
+      // point, without leaving a stub of ink behind.
+      if (active.action === 'draw' && active.pen && hasPenButton(sample.buttons)) {
+        active.action = 'erase';
+      } else if (active.action === 'draw') this.beginDraft(active);
     }
     // The pen button pressed mid-stroke switches to the eraser (FR-7).
     if (active.action === 'draw' && active.pen && hasPenButton(sample.buttons)) {
@@ -224,7 +339,9 @@ export class Engine {
     const active = this.active;
     if (active?.pointerId !== sample.pointerId) return false;
     const happened = active.moved;
-    if (active.edit) this.commitEdit(active);
+    if (active.action === 'marquee') this.finishMarquee(active);
+    else if (active.group) this.commitGroupMove(active);
+    else if (active.edit) this.commitEdit(active);
     else this.commitDraft();
     this.active = null;
     return happened;
@@ -233,6 +350,10 @@ export class Engine {
   /** Drops the stroke in progress without saving it. */
   cancel(): void {
     if (!this.active) return;
+    if (this.active.group && this.active.moved) {
+      for (const item of this.active.group.originals) this.scene.replace(item);
+      this.deps.renderer.invalidate();
+    }
     if (this.active.edit && this.active.moved) {
       this.scene.replace(this.active.edit.original);
       this.deps.renderer.invalidate();
@@ -264,9 +385,13 @@ export class Engine {
     return target ? findScrollContainer(this.deps.win, target) : null;
   }
 
-  private changed(): void {
+  /** `repaint` false: the caller already painted the change on the committed layer. */
+  private changed(repaint = true): void {
     if (this.selectedId !== null && !this.scene.has(this.selectedId)) this.selectedId = null;
-    this.deps.renderer.invalidate();
+    if (this.groupIds.some((id) => !this.scene.has(id))) {
+      this.groupIds = this.groupIds.filter((id) => this.scene.has(id));
+    }
+    if (repaint) this.deps.renderer.invalidate();
     this.deps.renderer.invalidateLive();
     this.deps.onChange();
     this.deps.onSceneChange?.();
@@ -298,8 +423,15 @@ export class Engine {
     if (!frame || !active.draftKind) return;
     for (const [x, y] of positions) {
       const local = toLocal(frame, x, y);
-      if (active.draftKind === 'freehand') active.points.push(local);
-      else active.points = [local];
+      if (active.draftKind === 'freehand') {
+        // A pen reports hundreds of positions a second: points closer than a pixel to the last
+        // one add nothing to the line but make every repaint and every save heavier.
+        const last = active.points[active.points.length - 1];
+        if (last && Math.hypot(local[0] - last[0], local[1] - last[1]) < MIN_POINT_DISTANCE_PX) {
+          continue;
+        }
+        active.points.push(local);
+      } else active.points = [local];
     }
     const draft = this.draftItem(active, 'draft');
     this.deps.renderer.drafts = draft ? [draft] : [];
@@ -337,6 +469,9 @@ export class Engine {
     } else {
       this.history.run({ type: 'add', item });
       if (item.kind === 'shape') this.selectedId = item.id;
+      this.deps.renderer.paintCommitted(item);
+      this.changed(false);
+      return;
     }
     this.changed();
   }
@@ -346,6 +481,7 @@ export class Engine {
    * with the Select tool, on a shape. Returns true when an edit gesture began.
    */
   private beginEdit(sample: PointerSample, selecting: boolean): boolean {
+    if (this.groupIds.length > 0 && this.beginGroupMove(sample, selecting)) return true;
     const container = sample.frameElement ? sample.frameElement : this.findContainer(sample.target);
     const pressAnchor = anchorForElement(this.deps.win, container);
     const common = {
@@ -364,6 +500,25 @@ export class Engine {
       if (frame) {
         const local = toLocal(frame, sample.x, sample.y);
         const handle = hitHandle(selected.box, local, HANDLE_HIT_PX);
+        // The center grip moves the shape in any tool; on a small shape the nearer of the grip
+        // and a handle wins, so neither becomes unreachable.
+        const [cx, cy] = centerOf(selected.box);
+        const gripDistance = Math.hypot(local[0] - cx, local[1] - cy);
+        const handleDistance = handle
+          ? Math.hypot(
+              local[0] - handlePositions(selected.box)[handle][0],
+              local[1] - handlePositions(selected.box)[handle][1],
+            )
+          : Infinity;
+        if (hitCenter(selected.box, local, GRIP_HIT_PX) && gripDistance <= handleDistance) {
+          this.active = {
+            ...common,
+            anchor: selected.anchor,
+            action: 'move',
+            edit: { original: selected, handle: null, grab: local },
+          };
+          return true;
+        }
         if (handle) {
           this.active = {
             ...common,
@@ -388,6 +543,103 @@ export class Engine {
       edit: { original: target, handle: null, grab: toLocal(frame, sample.x, sample.y) },
     };
     return true;
+  }
+
+  /**
+   * Starts moving the selected group when the press is on its center grip or, with the Select
+   * tool, anywhere inside the box around the group.
+   */
+  private beginGroupMove(sample: PointerSample, selecting: boolean): boolean {
+    const bounds = this.groupViewportBounds();
+    if (!bounds) return false;
+    const { union } = bounds;
+    const center: Point = [union.x + union.w / 2, union.y + union.h / 2];
+    const onGrip = Math.hypot(sample.x - center[0], sample.y - center[1]) <= GRIP_HIT_PX;
+    const inside = pointInRect(inflateRect(union, SELECT_TOLERANCE_PX), [sample.x, sample.y]);
+    if (!onGrip && !(selecting && inside)) return false;
+    this.active = {
+      pointerId: sample.pointerId,
+      pen: isPenLike(sample, this.deps.getSettings().forcePen),
+      start: [sample.x, sample.y],
+      anchor: { kind: 'page' },
+      action: 'move',
+      moved: false,
+      draftKind: null,
+      points: [],
+      startLocal: null,
+      style: null,
+      group: { originals: this.groupItems(), start: [sample.x, sample.y] },
+    };
+    return true;
+  }
+
+  private groupMove(active: Active, sample: PointerSample): boolean {
+    const group = active.group;
+    if (!group) return false;
+    if (!active.moved) {
+      if (Math.hypot(sample.x - active.start[0], sample.y - active.start[1]) < MOVE_THRESHOLD_PX) {
+        return false;
+      }
+      active.moved = true;
+    }
+    for (const original of group.originals) {
+      const frame = frameOf(this.deps.win, this.deps.doc, original.anchor);
+      if (!frame) continue;
+      const from = toLocal(frame, group.start[0], group.start[1]);
+      const to = toLocal(frame, sample.x, sample.y);
+      this.scene.replace(translateItem(original, to[0] - from[0], to[1] - from[1]));
+    }
+    this.deps.renderer.invalidate();
+    this.deps.renderer.invalidateLive();
+    return true;
+  }
+
+  private commitGroupMove(active: Active): void {
+    const group = active.group;
+    if (!group || !active.moved) return;
+    const commands: Command[] = [];
+    for (const before of group.originals) {
+      const after = this.scene.get(before.id);
+      if (after) commands.push({ type: 'update', before, after });
+      this.scene.replace(before); // history.run applies the new state itself
+    }
+    if (commands.length > 0) this.history.run({ type: 'batch', commands });
+    this.changed();
+  }
+
+  private marqueeMove(active: Active, sample: PointerSample): boolean {
+    if (!active.moved) {
+      if (Math.hypot(sample.x - active.start[0], sample.y - active.start[1]) < MOVE_THRESHOLD_PX) {
+        return false;
+      }
+      active.moved = true;
+    }
+    active.marqueeEnd = [sample.x, sample.y];
+    this.deps.renderer.invalidateLive();
+    return true;
+  }
+
+  /** Selects every permanent item that lies entirely inside the rectangle that was dragged. */
+  private finishMarquee(active: Active): void {
+    const end = active.marqueeEnd;
+    this.deps.renderer.invalidateLive();
+    if (!active.moved || !end) return;
+    const ids: string[] = [];
+    for (const key of this.scene.anchorKeys()) {
+      const frame = frameOf(this.deps.win, this.deps.doc, anchorFromKey(key));
+      if (!frame) continue;
+      const area = rectFromPoints(
+        toLocal(frame, active.start[0], active.start[1]),
+        toLocal(frame, end[0], end[1]),
+      );
+      for (const item of this.scene.query(key, area)) {
+        if (item.expiresAt === undefined && rectContains(area, itemExtent(item))) ids.push(item.id);
+      }
+    }
+    const order = this.scene.list();
+    ids.sort((a, b) => order.findIndex((i) => i.id === a) - order.findIndex((i) => i.id === b));
+    if (ids.length === 0) this.select(null);
+    else this.selectGroup(ids);
   }
 
   /** The topmost permanent shape under a viewport point, across every anchor. */

@@ -118,6 +118,47 @@ export function hitHandle(box: Rect, p: Point, radius: number): Handle | null {
   return best;
 }
 
+/** The smallest box containing all `rects`, or null for none. */
+export function unionRects(rects: readonly Rect[]): Rect | null {
+  let result: Rect | null = null;
+  for (const r of rects) {
+    if (!result) {
+      result = r;
+      continue;
+    }
+    const x = Math.min(result.x, r.x);
+    const y = Math.min(result.y, r.y);
+    result = {
+      x,
+      y,
+      w: Math.max(result.x + result.w, r.x + r.w) - x,
+      h: Math.max(result.y + result.h, r.y + r.h) - y,
+    };
+  }
+  return result;
+}
+
+/** True when `inner` lies entirely inside `outer`. */
+export function rectContains(outer: Rect, inner: Rect): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.w <= outer.x + outer.w &&
+    inner.y + inner.h <= outer.y + outer.h
+  );
+}
+
+/** The center of a box: where the move grip of a selected shape sits. */
+export function centerOf(box: Rect): Point {
+  return [box.x + box.w / 2, box.y + box.h / 2];
+}
+
+/** True when `p` is within `radius` of the center of `box`. */
+export function hitCenter(box: Rect, p: Point, radius: number): boolean {
+  const [cx, cy] = centerOf(box);
+  return Math.hypot(p[0] - cx, p[1] - cy) <= radius;
+}
+
 export interface ResizeOptions {
   /** Keep the width/height ratio of the starting box (Shift on desktop). */
   readonly keepRatio?: boolean;

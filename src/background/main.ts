@@ -4,7 +4,13 @@
  * Author: Lucas Araújo <araujolucas@dcc.ufmg.br>
  */
 
-import { isCaptureMessage, isRestoreMessage, type CaptureResponse } from '../shared/messages';
+import {
+  isActiveChangedMessage,
+  isCaptureMessage,
+  isRestoreMessage,
+  type CaptureResponse,
+} from '../shared/messages';
+import { onTabClosed, onTabLoaded, recordActive, type KeepOnApi } from './keep-on';
 import { toggleInTab, type ActivationApi } from './activate';
 import { captureForTab, type CaptureApi } from './capture';
 import {
@@ -22,9 +28,58 @@ const api: ActivationApi = {
   },
 };
 
+// Keep Rabiscador on after a reload: the sites where it is on live in session storage (memory
+// only, gone when the browser closes), keyed by tab.
+const SESSION_KEY = 'activeTabs';
+const readTabs = async (): Promise<Record<string, string>> => {
+  const stored = await browser.storage.session.get(SESSION_KEY);
+  return (stored[SESSION_KEY] as Record<string, string> | undefined) ?? {};
+};
+const keepOnApi: KeepOnApi = {
+  getOrigin: async (tabId) => (await readTabs())[String(tabId)],
+  setOrigin: async (tabId, origin) => {
+    await browser.storage.session.set({
+      [SESSION_KEY]: { ...(await readTabs()), [tabId]: origin },
+    });
+  },
+  removeOrigin: async (tabId) => {
+    const tabs = await readTabs();
+    if (!(String(tabId) in tabs)) return;
+    const rest = Object.fromEntries(Object.entries(tabs).filter(([key]) => key !== String(tabId)));
+    await browser.storage.session.set({ [SESSION_KEY]: rest });
+  },
+  hasHostPermission: () => browser.permissions.contains({ origins: ['<all_urls>'] }),
+  activate: async (tabId) => {
+    await browser.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    await browser.tabs.sendMessage(tabId, { type: 'activate' });
+  },
+};
+
+// The all-sites permission is asked once, from the first press of the toolbar button (a request
+// must come straight from a user action, so the flag is read ahead of time, not at the click).
+const PERMISSION_ASKED_KEY = 'keepOnAsked';
+let permissionAsked = true; // until the stored value arrives, never ask
+void browser.storage.local.get(PERMISSION_ASKED_KEY).then((stored) => {
+  permissionAsked = stored[PERMISSION_ASKED_KEY] === true;
+});
+
 browser.action.onClicked.addListener((tab) => {
   if (tab.id === undefined) return;
+  if (!permissionAsked) {
+    permissionAsked = true;
+    const request = browser.permissions.request({ origins: ['<all_urls>'] });
+    void browser.storage.local.set({ [PERMISSION_ASKED_KEY]: true });
+    void request.catch(() => false);
+  }
   void toggleInTab(api, tab.id);
+});
+
+browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'complete')
+    void onTabLoaded(keepOnApi, tabId, tab.url).catch(() => undefined);
+});
+browser.tabs.onRemoved.addListener((tabId) => {
+  void onTabClosed(keepOnApi, tabId).catch(() => undefined);
 });
 
 const captureApi: CaptureApi = {
@@ -69,6 +124,12 @@ const restoreApi: RestoreApi = {
 browser.runtime.onMessage.addListener(
   (message: unknown, sender): Promise<CaptureResponse | boolean> | undefined => {
     if (isCaptureMessage(message)) return captureForTab(captureApi, sender.tab ?? {}, message);
+    if (isActiveChangedMessage(message) && sender.tab?.id !== undefined) {
+      void recordActive(keepOnApi, sender.tab.id, sender.tab.url, message.active).catch(
+        () => undefined,
+      );
+      return undefined;
+    }
     if (isRestoreMessage(message) && sender.tab?.id !== undefined) {
       return restoreInTab(restoreApi, sender.tab.id);
     }

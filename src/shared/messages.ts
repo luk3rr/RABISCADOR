@@ -39,7 +39,39 @@ export interface ShowRestoredMessage {
   readonly type: 'show-restored';
 }
 
-export type Message = ToggleMessage | CaptureMessage | RestoreMessage | ShowRestoredMessage;
+/** Sent by the content script whenever it is turned on or off, so the background can remember it. */
+export interface ActiveChangedMessage {
+  readonly type: 'active-changed';
+  readonly active: boolean;
+}
+
+/** Sent by the background after a reload: turn the bar and drawing on (idempotent). */
+export interface ActivateMessage {
+  readonly type: 'activate';
+}
+
+export type Message =
+  | ToggleMessage
+  | CaptureMessage
+  | RestoreMessage
+  | ShowRestoredMessage
+  | ActiveChangedMessage
+  | ActivateMessage;
+
+export function isActiveChangedMessage(value: unknown): value is ActiveChangedMessage {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { type?: unknown }).type === 'active-changed' &&
+    typeof (value as { active?: unknown }).active === 'boolean'
+  );
+}
+
+export function isActivateMessage(value: unknown): value is ActivateMessage {
+  return (
+    typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'activate'
+  );
+}
 
 export function isShowRestoredMessage(value: unknown): value is ShowRestoredMessage {
   return (
