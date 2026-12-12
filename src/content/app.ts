@@ -275,6 +275,8 @@ export class App {
       this.wiring.attach();
       this.doc.addEventListener('keydown', this.onKey, true);
       this.win.addEventListener('resize', this.onResize);
+      this.win.addEventListener('scroll', this.onViewportChange, { passive: true });
+      this.win.visualViewport?.addEventListener('resize', this.onViewportChange);
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
           this.renderer.invalidate();
@@ -288,6 +290,8 @@ export class App {
       this.wiring.detach();
       this.doc.removeEventListener('keydown', this.onKey, true);
       this.win.removeEventListener('resize', this.onResize);
+      this.win.removeEventListener('scroll', this.onViewportChange);
+      this.win.visualViewport?.removeEventListener('resize', this.onViewportChange);
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
       this.renderer.unmount();
@@ -297,6 +301,11 @@ export class App {
 
   private readonly onResize = (): void => {
     this.renderer.resize();
+  };
+
+  /** The visible area may have changed without a window resize (Android toolbar). */
+  private readonly onViewportChange = (): void => {
+    this.renderer.sync();
   };
 
   /** Desktop shortcuts: undo, redo and closing the settings panel. */

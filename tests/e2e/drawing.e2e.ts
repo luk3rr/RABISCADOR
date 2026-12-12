@@ -65,6 +65,34 @@ describe('drawing engine (FR-2..FR-8)', () => {
     await open('index.html');
   });
 
+  it('keeps both canvases one to one with the visible area, also after the viewport changes', async () => {
+    // Regression: the canvas used 100vw/100vh with a buffer sized from innerHeight, so on Firefox
+    // for Android (toolbar visible) the ink was stretched and landed below the pen.
+    const geometry = (): Promise<number[]> =>
+      h.driver.executeScript<number[]>(`
+        const out = [];
+        for (const c of document.querySelectorAll('canvas')) {
+          const r = c.getBoundingClientRect();
+          out.push(r.width - innerWidth, r.height - innerHeight,
+            c.width - Math.round(innerWidth * devicePixelRatio),
+            c.height - Math.round(innerHeight * devicePixelRatio));
+        }
+        return out;
+      `);
+    expect(await geometry()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    const original = await h.driver.manage().window().getRect();
+    try {
+      await h.driver.manage().window().setRect({ width: 1000, height: 700 });
+      await h.driver.wait(async () => (await geometry()).every((d) => d === 0), 5000);
+      await h.drag('mouse', [100, 150], [260, 150]);
+      // The ink sits at the pointer's row (the line is 3px wide at y=150).
+      expect(await inkIn(100, 146, 160, 8)).toBeGreaterThan(0);
+      expect(await inkIn(100, 190, 160, 8)).toBe(0);
+    } finally {
+      await h.driver.manage().window().setRect(original);
+    }
+  });
+
   it.each(['rect', 'ellipse', 'triangle'] as const)('draws a %s by dragging', async (tool) => {
     await h.settings({ tool });
     await h.drag('mouse', [100, 150], [260, 260]);

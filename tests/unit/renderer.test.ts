@@ -66,6 +66,33 @@ describe('Renderer', () => {
     expect(document.querySelectorAll('canvas')).toHaveLength(0);
   });
 
+  it('sizes the canvases from innerWidth/innerHeight, never from 100vw/100vh', () => {
+    // Firefox for Android with the toolbar visible: innerHeight is smaller than 100vh.
+    const win = window as { innerWidth: number; innerHeight: number; devicePixelRatio: number };
+    const saved = [win.innerWidth, win.innerHeight, win.devicePixelRatio] as const;
+    win.innerWidth = 1280;
+    win.innerHeight = 624;
+    win.devicePixelRatio = 2;
+    try {
+      const renderer = make(new Scene());
+      renderer.mount();
+      for (const canvas of [renderer.fixed, renderer.live]) {
+        expect(canvas.style.getPropertyValue('width')).toBe('1280px');
+        expect(canvas.style.getPropertyValue('height')).toBe('624px');
+        expect(canvas.width).toBe(2560);
+        expect(canvas.height).toBe(1248);
+      }
+      // The toolbar slides away: no window resize is needed for the canvas to follow.
+      win.innerHeight = 744;
+      renderer.sync();
+      expect(renderer.fixed.style.getPropertyValue('height')).toBe('744px');
+      expect(renderer.fixed.height).toBe(1488);
+      renderer.unmount();
+    } finally {
+      [win.innerWidth, win.innerHeight, win.devicePixelRatio] = saved;
+    }
+  });
+
   it('paints only the items that are in view', () => {
     const scene = new Scene();
     scene.add(stroke('in', 10, 10));

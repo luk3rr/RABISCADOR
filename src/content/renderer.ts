@@ -10,6 +10,7 @@ import type { Scene } from '../core/scene';
 import { anchorFromKey, anchorKey, type Item, type Rect } from '../core/types';
 import { frameOf, type Frame } from './anchor';
 import { drawItem } from './draw';
+import { canvasSizeFor, sameMetrics, type ViewportMetrics } from '../core/viewport';
 
 const Z_INDEX = '2147483646';
 
@@ -21,8 +22,9 @@ function makeCanvas(doc: Document): HTMLCanvasElement {
     position: 'fixed',
     left: '0',
     top: '0',
-    width: '100vw',
-    height: '100vh',
+    // The size in px is set by `resize()` from the same numbers as the buffer (never 100vw/100vh).
+    width: '0',
+    height: '0',
     'pointer-events': 'none',
     'z-index': Z_INDEX,
   });
@@ -40,6 +42,7 @@ export class Renderer {
   private fixedPending = false;
   private livePending = false;
   private ratio = 1;
+  private metrics: ViewportMetrics | null = null;
   private mounted = false;
   /** Draws extra content on the live layer, with the context already scaled to CSS pixels. */
   liveOverlay: ((ctx: CanvasRenderingContext2D, frameFor: FrameLookup) => void) | null = null;
@@ -103,14 +106,39 @@ export class Renderer {
     this.live.remove();
   }
 
+  /** Sizes both canvases to the visible area, in CSS pixels and in device pixels. */
   resize(): void {
-    this.ratio = this.win.devicePixelRatio || 1;
+    const metrics = this.currentMetrics();
+    const size = canvasSizeFor(metrics);
+    this.metrics = metrics;
+    this.ratio = metrics.ratio > 0 ? metrics.ratio : 1;
     for (const canvas of [this.fixed, this.live]) {
-      canvas.width = Math.round(this.win.innerWidth * this.ratio);
-      canvas.height = Math.round(this.win.innerHeight * this.ratio);
+      forceStyle(canvas, {
+        width: `${String(size.cssWidth)}px`,
+        height: `${String(size.cssHeight)}px`,
+      });
+      canvas.width = size.bufferWidth;
+      canvas.height = size.bufferHeight;
     }
     this.invalidate();
     this.invalidateLive();
+  }
+
+  /**
+   * Resizes only when the visible area changed. Called on scroll and visual viewport events: on
+   * Firefox for Android the toolbar slides away while scrolling and `innerHeight` grows without
+   * always firing a window `resize`.
+   */
+  sync(): void {
+    if (!sameMetrics(this.metrics, this.currentMetrics())) this.resize();
+  }
+
+  private currentMetrics(): ViewportMetrics {
+    return {
+      width: this.win.innerWidth,
+      height: this.win.innerHeight,
+      ratio: this.win.devicePixelRatio || 1,
+    };
   }
 
   invalidate(): void {

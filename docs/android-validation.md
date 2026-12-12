@@ -49,3 +49,20 @@ there saves the visible area. No stitching code was needed.
 
 Desktop tests use a test build with `<all_urls>` because WebDriver cannot click the toolbar
 button; the published build relies on `activeTab`, which was exercised for real on Android.
+
+## Stroke offset with the Firefox toolbar visible
+
+Date: 2026-12-11. Firefox for Android 162 (emulator, dpr 2, 1280x744 CSS viewport).
+
+| Toolbar         | `innerHeight` | `100vh` box | Pen at y=1000 px drawn at (before the fix) | After the fix |
+| --------------- | ------------- | ----------- | ------------------------------------------ | ------------- |
+| visible         | 624           | 744         | 1136.5 px                                  | 999.5 px      |
+| hidden (scroll) | 744           | 744         | 999.5 px                                   | 999.5 px      |
+
+Cause: the overlay canvases were sized with CSS `100vw`/`100vh` while their buffer came from
+`innerWidth/innerHeight`. On Firefox for Android `100vh` is the viewport with the toolbar hidden,
+so with the toolbar visible the canvas was stretched vertically (744/624) and the ink landed lower
+than the pen. The canvases are now sized in CSS pixels from `innerWidth/innerHeight` (buffer =
+size x pixel ratio, `src/core/viewport.ts`) and resized on `resize`, `visualViewport.resize` and
+`scroll`. Desktop Firefox has no dynamic toolbar, so only the unit test and the emulator guard
+this.
