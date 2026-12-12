@@ -1,75 +1,100 @@
-# Rabiscador
+<p align="center">
+  <img src="docs/img/icon.png" alt="Ícone do Rabiscador" width="128" height="128">
+</p>
 
-Draw and write over any web page with a pen, finger or mouse. A Firefox extension for desktop and
-Firefox for Android, built for tablets with an S Pen. Portuguese version below.
+<h1 align="center">Rabiscador</h1>
 
-## Features
+<p align="center">
+  Desenhe e escreva sobre qualquer página com caneta, dedo ou mouse.<br>
+  Extensão para Firefox no computador e no Android, pensada para tablets com S Pen, sem conta e sem rede.
+</p>
 
-- Pen, highlighter-style glow, shapes (rectangle, circle, triangle), eraser and selection.
-- Shapes can be selected, moved and resized with eight handles after drawing.
-- Drawings are anchored to the page content: they scroll with the text (and with scrollable boxes
-  and same-origin frames), they are not painted on the screen.
-- Colors, stroke width and glow in a bottom toolbar; temporary (fading) or permanent ink.
-- S Pen aware: the barrel button erases while pressed; "pen only" mode lets the finger scroll.
-  "Automatic" mode switches to pen only once a pen is seen.
-- Screenshot of the visible area or of the whole page, with the drawings on top (PNG download).
-- Optional per-page saving, restored when you turn the extension on again. Everything stays on the
-  device; the extension has no network code. See [`docs/privacy.md`](docs/privacy.md).
-
-Click the toolbar button (on Android: Menu > Extensions > "Toggle Rabiscador on this page") or press
-`Alt+Shift+R`.
-
-## Permissions
-
-`activeTab`, `scripting` and `storage`. The extension only touches the tab you activate it on. An
-optional all-sites permission is asked from the options page, and only to restore saved drawings
-automatically when a page opens.
-
-## Development
-
-```sh
-make install        # dependencies (pnpm)
-make help           # every command
-make check          # headers, format, lint, types, unit tests with coverage, web-ext lint
-make test-firefox   # WebDriver tests in a real Firefox with a throwaway profile
-make package        # .xpi and AMO source zip into web-ext-artifacts/, with a package check
-make run            # open Firefox with the extension in a throwaway profile
-make test-android   # stylus/finger script on an adb device (semi-automatic)
-make licenses       # licenses of the development dependencies
-```
-
-Architecture: [`docs/architecture.md`](docs/architecture.md). Real-tablet checklist:
-[`docs/owner-checklist.md`](docs/owner-checklist.md). Publishing:
-[`docs/publishing.md`](docs/publishing.md).
-
-License: AGPL-3.0-or-later (see `LICENSE`).
+<p align="center">
+  <img src="store/drawing.png" alt="Rabiscador desenhando sobre uma página" width="800">
+</p>
 
 ---
 
-# Rabiscador (pt-BR)
+O **Rabiscador** põe uma camada de desenho sobre a página que você está lendo. Os traços ficam presos ao conteúdo:
+rolam junto com o texto, com caixas roláveis e com quadros da mesma origem, em vez de ficarem pintados na tela.
 
-Desenhe e escreva sobre qualquer página com caneta, dedo ou mouse. Extensão para Firefox
-(computador e Android), pensada para tablets com S Pen.
+### O que dá para fazer
 
-## Recursos
+- **Desenhar** com caneta, brilho (marca-texto), retângulo, círculo e triângulo.
+- **Apagar** com a borracha e **selecionar** formas para mover e redimensionar com oito alças. Uma bolinha azul no
+  centro da forma selecionada serve para arrastá-la.
+- **Selecionar por área:** com a ferramenta Selecionar, arraste sobre um espaço vazio e tudo que couber inteiro na
+  caixa é selecionado, para mover ou apagar de uma vez.
+- **Personalizar** cor, espessura e brilho na barra; a tinta pode ser temporária (some sozinha) ou permanente.
+- **Usar a S Pen:** no modo "só caneta" o dedo rola a página e a caneta desenha. O modo "Automático" passa a só
+  caneta ao detectar uma caneta.
+- **Capturar** a área visível com os desenhos por cima, em PNG.
+- **Recarregar sem perder o lugar:** a barra volta sozinha em qualquer página do mesmo site, e com "Salvar esta
+  página" ligado o desenho volta junto.
 
-- Caneta, brilho, formas (retângulo, círculo, triângulo), borracha e seleção.
-- As formas podem ser selecionadas, movidas e redimensionadas com oito alças depois de desenhadas.
-- Os desenhos ficam ancorados ao conteúdo: rolam junto com o texto (e com caixas roláveis e quadros
-  da mesma origem).
-- Cor, espessura e brilho numa barra inferior; tinta temporária (some sozinha) ou permanente.
-- Reconhece o S Pen: o botão da caneta apaga enquanto pressionado; no modo "só caneta" o dedo rola
-  a página. O modo "Automático" passa a só caneta ao detectar uma caneta.
-- Captura da área visível ou da página inteira, com os desenhos por cima (PNG).
-- Salvamento opcional por página, restaurado ao ligar a extensão. Tudo fica no aparelho; a extensão
-  não tem código de rede.
+### Seus desenhos ficam apenas no seu aparelho
 
-Clique no botão da barra (no Android: Menu > Extensões > "Ligar ou desligar o Rabiscador nesta página")
-ou use `Alt+Shift+R`.
+- A extensão não tem código de rede: nada sai do aparelho e não há conta nem servidor.
+- Os desenhos só são guardados se você ligar "Salvar esta página", e cada página pode ser esquecida em separado.
+- Detalhes em [`docs/privacy.md`](docs/privacy.md).
+
+## Instalação
+
+Requer o Firefox 140 ou mais novo no computador, ou o Firefox 142 ou mais novo no Android. A extensão ainda não está
+publicada no addons.mozilla.org.
+
+### Computador
+
+1. Gere a extensão com `make build` (veja [Desenvolvimento](#desenvolvimento)).
+2. No Firefox, abra `about:debugging`, vá em **Este Firefox** e clique em **Carregar extensão temporária**.
+3. Escolha o arquivo `dist/manifest.json`.
+
+### Android
+
+1. Ative a **Depuração remota via USB** no Firefox do aparelho e conecte-o ao computador.
+2. Depois de `make build`, rode `pnpm exec web-ext run --source-dir dist --target firefox-android --android-device <serial>` (o serial aparece em `adb devices`).
+
+Uma extensão temporária some quando o Firefox reinicia; a instalação permanente depende da publicação.
+
+## Como usar
+
+Clique no botão da barra do Firefox (no Android: Menu > Extensões > "Ligar ou desligar o Rabiscador nesta página")
+ou use `Alt+Shift+R`. Na primeira vez, o Firefox pergunta uma vez se a extensão pode rodar em todos os sites; isso
+serve só para a barra voltar sozinha depois de recarregar. Se você negar, tudo funciona, mas a barra fica desligada a
+cada recarga.
+
+Tocar em qualquer botão da barra mostra um aviso curto com o que ele faz.
+
+> [!NOTE]
+> O Firefox para Android não informa o botão lateral da S Pen. Para apagar, toque na borracha da barra; toque de novo
+> para voltar à ferramenta anterior.
+
+## Permissões
+
+`activeTab`, `scripting` e `storage`. A extensão só mexe na aba em que você a liga. A permissão opcional de todos os
+sites serve para restaurar desenhos salvos e manter a barra ligada depois de recarregar, e pode ser revogada a
+qualquer momento no navegador.
 
 ## Desenvolvimento
 
-Os mesmos comandos `make` acima. Código, comentários e commits em inglês; textos da interface em
-`src/_locales` (`en` e `pt_BR`).
+```sh
+make install        # dependências (pnpm)
+make help           # todos os comandos
+make check          # cabeçalhos, formato, lint, tipos, testes unitários com cobertura, web-ext lint
+make test-firefox   # testes WebDriver num Firefox real, com perfil descartável
+make package        # .xpi e zip do código para a AMO em web-ext-artifacts/, com conferência do pacote
+make run            # abre o Firefox com a extensão num perfil descartável
+make test-android   # roteiro de caneta e dedo num aparelho via adb (semiautomático)
+make licenses       # licenças das dependências de desenvolvimento
+```
 
-Licença: AGPL-3.0-or-later (veja `LICENSE`).
+É escrito em TypeScript, com esbuild, Vitest, ESLint, Prettier e pnpm. Código, comentários e commits em inglês; textos
+da interface em `src/_locales` (`en` e `pt_BR`).
+
+Arquitetura: [`docs/architecture.md`](docs/architecture.md). Roteiro no tablet real:
+[`docs/owner-checklist.md`](docs/owner-checklist.md). Medições no Android:
+[`docs/android-validation.md`](docs/android-validation.md). Publicação: [`docs/publishing.md`](docs/publishing.md).
+
+## Licença
+
+AGPL-3.0-or-later. Veja [LICENSE](LICENSE).
