@@ -66,3 +66,8 @@ than the pen. The canvases are now sized in CSS pixels from `innerWidth/innerHei
 size x pixel ratio, `src/core/viewport.ts`) and resized on `resize`, `visualViewport.resize` and
 `scroll`. Desktop Firefox has no dynamic toolbar, so only the unit test and the emulator guard
 this.
+
+The same check on the owner's tablet (SM-X620, Firefox 162, density 280, dpr 1.75; the stylus
+strokes were injected with `adb shell input stylus swipe`, not drawn with the real S Pen), pen at
+y=1000 px: before the fix 1105.5 px with the toolbar visible and 999.5 px hidden; after the fix
+999.5 px in both states. The real S Pen hover dot was not compared by eye.

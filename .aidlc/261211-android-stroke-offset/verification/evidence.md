@@ -14,4 +14,9 @@ código antigo (`expected '100vw' to be '1280px'`). O e2e de geometria no Firefo
 reproduz a diferença `100vh` × `innerHeight` (não há barra dinâmica), então só o unitário e o
 emulador protegem essa regressão.
 
-Não provado: S Pen real no SM-X620 (T-6).
+Tablet do dono (SM-X620, Firefox 162, dpr 1,75), complemento temporário via `web-ext`, stylus
+injetado por `adb` em y=1000 px: antes 1105,5 (barra visível) e 999,5 (recolhida); depois 999,5 e
+999,5. Gravações de tela (antes/depois) ficaram só na máquina de desenvolvimento.
+
+Não provado: traço com o S Pen real e conferência visual da bolinha de hover (o stylus foi injetado
+por `adb`).

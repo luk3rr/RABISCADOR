@@ -1,7 +1,7 @@
 # AI-DLC State — android-stroke-offset
 
 - Intent: 261211-android-stroke-offset
-- Status: IN PROGRESS (aguardando commit e conferência no tablet)
+- Status: COMPLETE (aguardando push autorizado pelo dono)
 - Profile: bugfix   Depth: Minimal   Tests: Minimal
 - Project type: brownfield (Rabiscador)   Repos: RABISCADOR
 - Switches: collaborators=off reviewers=off plan_approval=off autonomy=autonomous (commits e push sempre pedem)
@@ -17,4 +17,4 @@
 - [S] 4.x Operations (sem operação neste profile)
 
 ## Pendências
-- T-6: prova no SM-X620 do dono, só com permissão (instalar o complemento temporário e gravar a tela).
+- Prova com o S Pen real (o tablet foi testado com stylus injetado por adb).
