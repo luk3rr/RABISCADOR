@@ -36,21 +36,17 @@ rolam junto com o texto, com caixas roláveis e com quadros da mesma origem, em 
 
 ## Instalação
 
-Requer o Firefox 140 ou mais novo no computador, ou o Firefox 142 ou mais novo no Android. A extensão ainda não está
-publicada no addons.mozilla.org.
+Requer o Firefox 140 ou mais novo no computador, ou o Firefox 142 ou mais novo no Android.
 
-### Computador
+### Pela loja do Firefox
 
-1. Gere a extensão com `make build` (veja [Desenvolvimento](#desenvolvimento)).
-2. No Firefox, abra `about:debugging`, vá em **Este Firefox** e clique em **Carregar extensão temporária**.
-3. Escolha o arquivo `dist/manifest.json`.
+Instale pelo [Rabiscador no addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/rabiscador/).
 
-### Android
+- **Computador:** abra o link no Firefox e clique em **Adicionar ao Firefox**.
+- **Android:** abra o link no Firefox do aparelho e toque em **Adicionar ao Firefox**, ou procure por "Rabiscador" em
+  Menu > Extensões.
 
-1. Ative a **Depuração remota via USB** no Firefox do aparelho e conecte-o ao computador.
-2. Depois de `make build`, rode `pnpm exec web-ext run --source-dir dist --target firefox-android --android-device <serial>` (o serial aparece em `adb devices`).
-
-Uma extensão temporária some quando o Firefox reinicia; a instalação permanente depende da publicação.
+As atualizações chegam sozinhas pelo Firefox.
 
 ## Como usar
 
