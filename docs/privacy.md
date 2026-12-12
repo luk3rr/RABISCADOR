@@ -10,9 +10,24 @@ Rabiscador collects nothing and sends nothing.
   Drawings are never read by any other site or sent anywhere.
 - **Forgetting.** "Forget this page" removes one page, and the options page can forget all pages.
   Uninstalling removes everything.
-- **Permissions.** `activeTab` and `scripting` run the extension only on the tab where you turn it
-  on. `storage` keeps the data above. The optional all-sites permission is asked only if you choose
-  automatic restore, and can be revoked at any time in the browser.
+- **Permissions** (each one, and why):
+  - `activeTab`: lets the extension act on the tab where you press the toolbar button (inject the
+    bar, and take the screenshot of the visible area). Nothing is read from other tabs.
+  - `scripting`: `scripting.executeScript` puts the drawing layer in that tab; and, only if you
+    allow the optional permission below, `registerContentScripts` registers one small script (see
+    below).
+  - `storage`: keeps the settings and, when "Save this page" is on, the drawings, in
+    `storage.local`; `storage.session` holds the tab-to-site map described below.
+  - Optional `<all_urls>` (asked once, at the first press of the toolbar button, or from the options
+    page): used for two things only, to bring the bar back after a reload and, if you turn it on,
+    to show saved drawings as soon as a page opens. It can be refused or revoked at any time in the
+    browser, and everything else keeps working without it.
+  - There is no `tabs`, `downloads`, `history`, `cookies`, `webRequest` or `<all_urls>` in the
+    required permissions. The screenshot is saved through a temporary download link on the page.
+- **The script registered for all sites.** Only if you allow the optional permission and turn on
+  automatic restore, `restore.js` runs when a page finishes loading. It reads the settings and the
+  index of saved pages from `storage.local`, and if the current page has saved drawings it asks the
+  background to show them. It reads nothing from the page, sends nothing out and draws nothing.
 - **Keeping the bar on after a reload.** The first time you press the toolbar button, the browser
   asks once for the same all-sites permission. If you allow it, the bar comes back by itself after
   you reload, or open another page of the same site, in that tab. To know which tabs had the bar

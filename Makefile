@@ -7,7 +7,7 @@ PNPM ?= pnpm
 WEB_EXT := $(PNPM) exec web-ext
 
 .PHONY: help test-android licenses install install-hooks fmt format-check lint typecheck headers test coverage build build-test \
-        lint-ext check pre-commit package run test-firefox clean
+        lint-ext check pre-commit package run test-firefox store-shots clean
 
 help: ## Show the available commands
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[35m%-14s\033[0m %s\n", $$1, $$2}'
@@ -66,6 +66,11 @@ run: build ## Run Firefox with the extension in a throwaway profile
 
 test-firefox: build-test ## Run the WebDriver tests in a real Firefox (throwaway profile)
 	$(PNPM) exec vitest run --config vitest.e2e.config.ts
+
+store-shots: build-test ## Regenerate the 1280x800 store screenshots into store/ (needs Firefox and ImageMagick)
+	rm -rf .store-shots && SHOT_DIR=.store-shots $(PNPM) exec vitest run --config vitest.shots.config.ts
+	for f in .store-shots/*.png; do convert "$$f" -filter Lanczos -resize 1280x800! -strip "store/$$(basename $$f)"; done
+	rm -rf .store-shots
 
 licenses: ## List the licenses of the development dependencies (nothing third-party is shipped)
 	$(PNPM) licenses list

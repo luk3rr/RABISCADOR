@@ -20,6 +20,8 @@ Prioridade em MoSCoW. Situação: `Aberto`, `Em intent` (com a pasta) ou `Feito`
 | BL-12 | Segurar a caneta parada por 0,6 s para apagar (alternativa ao botão lateral, que o Firefox não informa) | 261211-toolbar-and-pen, FR-25 | Could | Aberto | |
 | BL-13 | Testar o botão da S Pen no Samsung Internet; abrir bug no Firefox sobre o botão lateral | 261211-toolbar-and-pen, FR-25 | Could | Aberto | |
 | BL-14 | Redimensionar e girar um grupo selecionado; selecionar traço livre por toque | 261211-toolbar-and-pen, FR-27 | Could | Aberto | |
+| BL-15 | Pacote `.xpi` reprodutível bit a bit (datas fixas no zip) para o hash bater entre o build local e o da CI/AMO | 261212-first-release, D1 | Could | Aberto | Hoje só o conteúdo é idêntico |
+| BL-16 | Instalar o `.xpi` assinado não listado no Firefox para Android (coleção própria ou Nightly) e documentar | 261212-first-release | Could | Aberto | Não verificado |
 
 ## Como usar
 

@@ -8,7 +8,11 @@
 # Usage: scripts/source-zip.sh [output.zip]
 set -eu
 
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "$0")/.."
+if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
+  echo "not a git checkout (for example the unpacked source zip): skipping the source archive" >&2
+  exit 0
+fi
 version=$(node -p "require('./package.json').version")
 out="${1:-web-ext-artifacts/rabiscador-$version-source.zip}"
 mkdir -p "$(dirname "$out")"

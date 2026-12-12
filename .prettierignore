@@ -1,6 +1,7 @@
 dist/
 dist-test/
 coverage/
+.store-shots/
 web-ext-artifacts/
 node_modules/
 pnpm-lock.yaml

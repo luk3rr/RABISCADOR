@@ -9,6 +9,7 @@ dist/
 dist-test/
 web-ext-artifacts/
 coverage/
+.store-shots/
 *.xpi
 
 # Editors and OS

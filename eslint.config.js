@@ -9,7 +9,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist/', 'dist-test/', 'coverage/', 'web-ext-artifacts/', 'node_modules/'],
+    ignores: [
+      'dist/',
+      'dist-test/',
+      'coverage/',
+      '.store-shots/',
+      'web-ext-artifacts/',
+      'node_modules/',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

@@ -7,7 +7,7 @@
 # dynamic code in the shipped scripts. Usage: scripts/check-package.sh [file.xpi]
 set -eu
 
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "$0")/.."
 xpi="${1:-$(ls web-ext-artifacts/*.xpi | head -n 1)}"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
