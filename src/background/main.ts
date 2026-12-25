@@ -7,8 +7,10 @@
 import {
   isActiveChangedMessage,
   isCaptureMessage,
+  isPlatformMessage,
   isRestoreMessage,
   type CaptureResponse,
+  type PlatformResponse,
 } from '../shared/messages';
 import { onTabClosed, onTabLoaded, recordActive, type KeepOnApi } from './keep-on';
 import { toggleInTab, type ActivationApi } from './activate';
@@ -83,14 +85,13 @@ browser.tabs.onRemoved.addListener((tabId) => {
 });
 
 const captureApi: CaptureApi = {
-  captureVisible: (windowId, scale) =>
-    browser.tabs.captureVisibleTab(windowId, { format: 'png', ...(scale ? { scale } : {}) }),
-  captureRect: (tabId, rect, scale) =>
-    browser.tabs.captureTab(tabId, {
+  captureVisible: (windowId, scale, rect) =>
+    browser.tabs.captureVisibleTab(windowId, {
       format: 'png',
-      rect: { x: rect.x, y: rect.y, width: rect.w, height: rect.h },
+      ...(rect ? { rect: { x: rect.x, y: rect.y, width: rect.w, height: rect.h } } : {}),
       ...(scale ? { scale } : {}),
     }),
+  isActive: async (tabId) => (await browser.tabs.get(tabId)).active,
 };
 
 const ALL_URLS = { origins: ['<all_urls>'] };
@@ -122,7 +123,10 @@ const restoreApi: RestoreApi = {
 };
 
 browser.runtime.onMessage.addListener(
-  (message: unknown, sender): Promise<CaptureResponse | boolean> | undefined => {
+  (message: unknown, sender): Promise<CaptureResponse | PlatformResponse | boolean> | undefined => {
+    if (isPlatformMessage(message)) {
+      return browser.runtime.getPlatformInfo().then(({ os }) => ({ android: os === 'android' }));
+    }
     if (isCaptureMessage(message)) return captureForTab(captureApi, sender.tab ?? {}, message);
     if (isActiveChangedMessage(message) && sender.tab?.id !== undefined) {
       void recordActive(keepOnApi, sender.tab.id, sender.tab.url, message.active).catch(

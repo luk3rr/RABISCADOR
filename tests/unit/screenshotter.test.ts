@@ -16,6 +16,7 @@ import type { CaptureMessage, CaptureResponse } from '../../src/shared/messages'
 
 const PNG_URL = `data:image/png;base64,${btoa('PNGDATA')}`;
 
+let oneFile: boolean;
 let renderer: { setHidden: ReturnType<typeof vi.fn>; paintPage: ReturnType<typeof vi.fn> };
 let barHidden: boolean[];
 let delivered: { blob: Blob; name: string }[];
@@ -34,12 +35,14 @@ function make(): Screenshotter {
     },
     deliver: (blob, name) => delivered.push({ blob, name }),
     now: () => new Date(2026, 4, 6, 7, 8, 9),
+    oneFile: () => Promise.resolve(oneFile),
   };
   return new Screenshotter(deps);
 }
 
 beforeEach(() => {
   renderer = { setHidden: vi.fn(), paintPage: vi.fn() };
+  oneFile = false;
   barHidden = [];
   delivered = [];
   sent = [];
@@ -122,10 +125,22 @@ describe('Screenshotter', () => {
   });
 
   describe('full page', () => {
-    function stubImaging(): void {
+    let pageHeight: number;
+    let scrolls: number[];
+
+    beforeEach(() => {
+      pageHeight = 2000;
+      scrolls = [];
+      const root = document.documentElement;
+      vi.spyOn(root, 'scrollHeight', 'get').mockImplementation(() => pageHeight);
+      vi.spyOn(root, 'scrollWidth', 'get').mockReturnValue(1000);
+      vi.spyOn(window, 'scrollTo').mockImplementation(((to: ScrollToOptions) => {
+        scrolls.push(to.top ?? 0);
+      }) as never);
+      vi.stubGlobal('scrollY', 300);
       vi.stubGlobal(
         'createImageBitmap',
-        vi.fn(() => Promise.resolve({ width: 200, height: 400, close: vi.fn() })),
+        vi.fn(() => Promise.resolve({ width: 2000, height: 400, close: vi.fn() })),
       );
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({
         drawImage: vi.fn(),
@@ -133,17 +148,57 @@ describe('Screenshotter', () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb: BlobCallback) => {
         cb(new Blob(['png'], { type: 'image/png' }));
       });
-    }
+    });
 
-    it('captures a rectangle of the page and paints the drawings on top at the image ratio', async () => {
-      stubImaging();
+    const rects = () => sent.map((m) => m.rect);
+
+    it('walks the page, captures it from the top and puts the scroll back', async () => {
       const outcome = await make().capture('full');
-      expect(outcome.status).toBe('saved');
-      const request = sent[0];
-      expect(request?.rect).toBeDefined();
+      expect(outcome).toEqual({ status: 'saved', name: 'rabiscador-2026-05-06-07-08-09.png' });
+      expect(rects()).toEqual([{ x: 0, y: 0, w: 1000, h: 2000 }]);
+      expect(scrolls[0]).toBe(0);
+      expect(Math.max(...scrolls.slice(0, -2))).toBeGreaterThan(window.innerHeight);
+      expect(scrolls.at(-1)).toBe(300);
       expect(renderer.setHidden).toHaveBeenNthCalledWith(1, { fixed: true, live: true });
-      const ratio = (renderer.paintPage.mock.calls[0] as [unknown, number])[1];
-      expect(ratio).toBeCloseTo(200 / (request?.rect?.w ?? 1));
+      expect(renderer.paintPage).toHaveBeenCalledWith(expect.anything(), 2, 0);
+    });
+
+    it('saves a long page as numbered images, each with its own drawings', async () => {
+      pageHeight = 20000;
+      const outcome = await make().capture('full');
+      expect(outcome).toEqual({ status: 'parts', name: String(delivered.length) });
+      expect(delivered.length).toBeGreaterThan(1);
+      expect(delivered[0]?.name).toMatch(/-part1of\d\.png$/);
+      const tops = renderer.paintPage.mock.calls.map((c) => (c as [unknown, number, number])[2]);
+      expect(tops).toEqual(rects().map((r) => r?.y));
+    });
+
+    it('saves a long page as one smaller image where only one file can be saved', async () => {
+      oneFile = true;
+      pageHeight = 20000;
+      expect((await make().capture('full')).status).toBe('saved');
+      expect(rects()).toEqual([{ x: 0, y: 0, w: 1000, h: 20000 }]);
+      expect(sent[0]?.scale).toBeCloseTo(16384 / 20000);
+    });
+
+    it('stops at twice the starting height on a page that keeps growing', async () => {
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {
+        pageHeight += 1000;
+      });
+      const outcome = await make().capture('full');
+      expect(outcome.status).toBe('truncated');
+      expect(rects().reduce((sum, r) => sum + (r?.h ?? 0), 0)).toBe(4000);
+    });
+
+    it('warns when the page only scrolls inside a box', async () => {
+      pageHeight = window.innerHeight;
+      document.body.innerHTML = '<div id="box" style="overflow-y: auto"></div>';
+      const box = document.getElementById('box') as HTMLElement;
+      vi.spyOn(box, 'clientHeight', 'get').mockReturnValue(window.innerHeight);
+      vi.spyOn(box, 'clientWidth', 'get').mockReturnValue(window.innerWidth);
+      vi.spyOn(box, 'scrollHeight', 'get').mockReturnValue(window.innerHeight * 3);
+      expect((await make().capture('full')).status).toBe('boxed');
+      document.body.innerHTML = '';
     });
 
     it('falls back to the visible area when the rectangle cannot be captured', async () => {
@@ -153,6 +208,25 @@ describe('Screenshotter', () => {
       expect(outcome.status).toBe('fallback');
       expect(sent.map((m) => m.rect !== undefined)).toEqual([true, false]);
       expect(renderer.setHidden).toHaveBeenCalledWith({ fixed: false, live: true });
+      expect(scrolls.at(-1)).toBe(300);
+    });
+
+    it('fails, and restores the scroll, when a later image cannot be captured', async () => {
+      pageHeight = 20000;
+      reply = (message) =>
+        message.rect?.y ? { ok: false, error: 'gone' } : { ok: true, dataUrl: PNG_URL };
+      expect(await make().capture('full')).toEqual({ status: 'failed', reason: 'gone' });
+      expect(delivered).toHaveLength(1);
+      expect(scrolls.at(-1)).toBe(300);
+    });
+
+    it('waits for the images of each screen, up to a limit', async () => {
+      const img = document.createElement('img');
+      document.body.append(img);
+      vi.spyOn(img, 'complete', 'get').mockReturnValue(false);
+      vi.spyOn(img, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 10 } as DOMRect);
+      expect((await make().capture('full')).status).toBe('saved');
+      img.remove();
     });
   });
 });

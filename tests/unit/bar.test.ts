@@ -69,13 +69,45 @@ describe('Bar', () => {
     expect(new Set(shapes).size).toBe(3);
   });
 
-  it('has a single capture button, for the visible area (FR-24)', () => {
-    const shots = Array.from(root.querySelectorAll('button')).filter((b) =>
-      b.title.startsWith('action_shot'),
-    );
-    expect(shots.map((b) => b.title)).toEqual(['action_shot_visible']);
-    shots[0]?.click();
-    expect(actions.screenshot).toHaveBeenCalledTimes(1);
+  it('has a single capture button that offers the visible area or the whole page (FR-30)', () => {
+    const menu = q('.shots');
+    const camera = button('action_shot');
+    expect(menu.hidden).toBe(true);
+    for (const [label, kind] of [
+      ['action_shot_visible', 'visible'],
+      ['action_shot_full', 'full'],
+    ]) {
+      camera.click();
+      expect(menu.hidden).toBe(false);
+      expect(camera.getAttribute('aria-expanded')).toBe('true');
+      button(label as string).click();
+      expect(actions.screenshot).toHaveBeenLastCalledWith(kind);
+      expect(menu.hidden).toBe(true);
+    }
+  });
+
+  it('closes the capture menu by the camera, another button, a press outside or Escape', () => {
+    const menu = q('.shots');
+    const camera = button('action_shot');
+    const closed = (act: () => void): void => {
+      camera.click();
+      act();
+      expect(menu.hidden).toBe(true);
+    };
+    closed(() => {
+      camera.click();
+    });
+    closed(() => {
+      button('action_undo').click();
+    });
+    closed(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    closed(() => {
+      expect(bar.closePanel()).toBe(true);
+    });
+    camera.click();
+    menu.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(menu.hidden).toBe(false);
+    expect(actions.screenshot).not.toHaveBeenCalled();
   });
 
   it('shows a short hint when a tool or action button is pressed (FR-23)', () => {

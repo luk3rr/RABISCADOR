@@ -104,6 +104,9 @@
   "action_delete": {
     "message": "Apagar a forma selecionada"
   },
+  "action_shot": {
+    "message": "Capturar a tela"
+  },
   "action_shot_visible": {
     "message": "Screenshot da área visível"
   },
@@ -117,7 +120,7 @@
     "message": "Salvo: $1"
   },
   "shot_truncated": {
-    "message": "Salvo: $1 (a página é muito alta, então só a parte de cima foi incluída)"
+    "message": "Salvo: $1 (a página é longa demais, então só o começo foi incluído)"
   },
   "shot_fallback": {
     "message": "Salvo: $1 (a página inteira não pode ser capturada aqui; esta é a área visível)"
@@ -226,5 +229,11 @@
   },
   "hint_eraser_off": {
     "message": "Borracha desligada: voltou à ferramenta anterior"
+  },
+  "shot_parts": {
+    "message": "Página inteira salva em $1 imagens"
+  },
+  "shot_boxed": {
+    "message": "Salvo: $1 (este site rola dentro de uma caixa; só o que ela mostra entrou)"
   }
 }

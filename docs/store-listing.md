@@ -1,4 +1,7 @@
-# Store listing (version 0.1.1)
+# Store listing (version 0.1.1, plus the whole-page screenshot for the next one)
+
+The whole-page screenshot described below is not in the published 0.1.1: paste this text only with the version that
+ships it.
 
 Text to paste into the AMO "Describe Add-on" page. Everything below describes what exists in 0.1.1
 and what was tested (see "Not proven yet" at the end of this file).
@@ -40,7 +43,8 @@ What you can do
   seconds you choose) or permanent.
 - Use a pen or a finger: in "Pen only" mode the finger scrolls the page and the pen draws. "Automatic"
   switches to "Pen only" when the browser reports a pen. "Pen and finger" lets both draw.
-- Take one screenshot of the visible area with your drawings on top, saved as a PNG.
+- Screenshot the visible area or the whole page with your drawings on top, saved as PNG. On desktop a very long
+  page is saved as several images; on Android it is one image, scaled down as much as needed.
 - Undo, redo, delete the selection, clear everything, and pause drawing to scroll.
 - Reload without losing your place: the first time you press the toolbar button, Firefox asks once
   for permission to run on all sites; this permission is optional, and if you allow it the bar comes
@@ -65,7 +69,8 @@ the bar instead.
 Limits of this first version
 
 - It draws on the top page and on frames of the same site; frames from other sites are not drawn on.
-- The screenshot covers the visible area only.
+- A whole-page screenshot shows boxes with their own scroll as they are on screen, and very long or endless pages
+  are cut.
 - Pages that Firefox does not let extensions run on (for example about: pages and the add-ons site)
   cannot be drawn over.
 
@@ -88,7 +93,8 @@ O que dá para fazer
 - Usar caneta ou dedo: no modo "Só caneta" o dedo rola a página e a caneta desenha. O modo
   "Automático" passa a "Só caneta" quando o navegador informa uma caneta. "Caneta e dedo" deixa os
   dois desenharem.
-- Capturar a área visível com os desenhos por cima, em PNG (uma única captura).
+- Capturar a área visível ou a página inteira, com os desenhos por cima, em PNG. No computador, uma página muito
+  longa sai em várias imagens; no Android, sai em uma só, reduzida o quanto for preciso.
 - Desfazer, refazer, apagar a seleção, limpar tudo e pausar o desenho para rolar a página.
 - Recarregar sem perder o lugar: na primeira vez que você aperta o botão da barra, o Firefox pergunta
   uma vez se a extensão pode rodar em todos os sites; essa permissão é opcional e, se você permitir,
@@ -113,7 +119,8 @@ para Android não informa o botão lateral da S Pen, então ele não apaga: use 
 Limites desta primeira versão
 
 - Desenha na página principal e em quadros do mesmo site; quadros de outros sites não recebem desenho.
-- A captura é só da área visível.
+- A captura da página inteira mostra as caixas com rolagem própria como estão na tela, e páginas longas demais ou
+  sem fim são cortadas.
 - Páginas em que o Firefox não deixa extensões rodarem (por exemplo as `about:` e o site de
   extensões) não podem receber desenho.
 

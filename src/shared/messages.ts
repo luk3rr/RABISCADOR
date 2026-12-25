@@ -26,6 +26,15 @@ export interface CaptureMessage {
   readonly scale?: number;
 }
 
+/** Asks the background which platform this is (the page's user agent can claim to be a desktop). */
+export interface PlatformMessage {
+  readonly type: 'platform';
+}
+
+export interface PlatformResponse {
+  readonly android: boolean;
+}
+
 export type CaptureResponse =
   { readonly ok: true; readonly dataUrl: string } | { readonly ok: false; readonly error: string };
 
@@ -53,6 +62,7 @@ export interface ActivateMessage {
 export type Message =
   | ToggleMessage
   | CaptureMessage
+  | PlatformMessage
   | RestoreMessage
   | ShowRestoredMessage
   | ActiveChangedMessage
@@ -98,5 +108,11 @@ export function isCaptureMessage(value: unknown): value is CaptureMessage {
 export function isToggleMessage(value: unknown): value is ToggleMessage {
   return (
     typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'toggle'
+  );
+}
+
+export function isPlatformMessage(value: unknown): value is PlatformMessage {
+  return (
+    typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'platform'
   );
 }

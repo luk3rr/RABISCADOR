@@ -56,6 +56,7 @@ export class App {
     send: (message: CaptureMessage) => Promise<CaptureResponse> = () =>
       Promise.resolve({ ok: false, error: 'capture is not available' }),
     private readonly repo: PageRepository | null = null,
+    oneFile: () => Promise<boolean> = () => Promise.resolve(false),
   ) {
     const scene = new Scene();
     this.renderer = new Renderer(doc, win, scene);
@@ -81,8 +82,8 @@ export class App {
       deleteSelected: () => {
         this.engine.deleteSelected();
       },
-      screenshot: () => {
-        void this.takeScreenshot('visible');
+      screenshot: (kind) => {
+        void this.takeScreenshot(kind);
       },
       forgetPage: () => {
         void this.forgetPage();
@@ -125,6 +126,7 @@ export class App {
         this.host.style.display = hidden ? 'none' : '';
       },
       send,
+      oneFile,
       deliver: (blob, name) => {
         this.onScreenshot?.(blob);
         downloadBlob(doc, blob, name);

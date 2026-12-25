@@ -90,3 +90,17 @@ hold the pen still for 0.6 s to erase.
 
 Dev note: Firefox caches the locales of a temporary add-on by version; when new message keys show up
 as raw keys on the device, bump the version in `dist/manifest.json` for the dev run.
+
+## Whole-page screenshot (2026-12-25)
+
+Firefox for Android 162.0.2, emulator AVD `tablet` (2560x1600, dpr 2, "desktop site" on), published build turned
+on from the menu (`activeTab` only), strokes with `adb shell input stylus swipe`. This replaces the "not
+available" result of 2026-12-11, which used `tabs.captureTab` (it needs `<all_urls>`, the likely cause).
+
+| Check                                               | Result                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| `captureVisibleTab` with `rect` beyond the viewport | Works (up to 2560x24000 measured)                                     |
+| A second download while "Download file?" is open    | Dropped: only the first of two parts was saved                        |
+| One image of a 24000 CSS px page                    | Saved, 873x16384: all content, both strokes, header once, lazy blocks |
+
+Not checked: the owner's tablet and the real S Pen.

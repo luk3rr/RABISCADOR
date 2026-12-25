@@ -25,9 +25,11 @@ Key decisions
 - **Input.** `classify(pointer, ...)` is pure: pen vs finger vs mouse, pen button = erase,
   pen-only/automatic modes. Pointer-down is not prevented; touch-move is prevented only while a
   stroke is engaged, so taps still click and the finger can scroll.
-- **Screenshot.** The background page captures the tab (`captureVisibleTab`, or `captureTab` with a
-  `rect` for the full page where the browser supports it); the content script paints the drawings
-  on top. On Firefox for Android the full-page capture falls back to the visible area.
+- **Screenshot.** The background page calls `captureVisibleTab` (with a `rect` for the whole page: `activeTab` is
+  enough, unlike `captureTab`), only while the asking tab is in front; the content script paints the drawings on
+  top. For the whole page it first scrolls through it (lazy content), captures from the top (fixed elements show
+  once) and restores the scroll. Desktop splits a long page into images within 16384 px and 100 M px (at most 10);
+  Firefox for Android saves only one file at a time, so there it is one image at a lower scale (not below 0.25).
 - **Hostile pages.** The toolbar lives in a shadow root with a constructable stylesheet (works
   under a strict CSP); host and canvases use inline `!important` so page CSS cannot hide them.
 - **Persistence.** Optional, per page, debounced; a failed write (quota) shows a message and keeps

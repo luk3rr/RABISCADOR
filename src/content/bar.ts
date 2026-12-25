@@ -9,6 +9,7 @@ import type { InputModeSetting } from '../core/input';
 import type { Tool } from '../core/types';
 import { t } from '../shared/i18n';
 import { icon, type IconName } from './icons';
+import type { ScreenshotKind } from './screenshot';
 
 /** What the bar can ask the application to do. */
 export interface BarActions {
@@ -17,7 +18,7 @@ export interface BarActions {
   redo(): void;
   clear(): void;
   deleteSelected(): void;
-  screenshot(): void;
+  screenshot(kind: ScreenshotKind): void;
   forgetPage(): void;
   togglePause(): void;
   close(): void;
@@ -69,13 +70,13 @@ function applyStyle(root: ShadowRoot, d: Document, css: string): void {
 const STYLE = `
 :host { all: initial; }
 * { box-sizing: border-box; }
-.bar, .panel {
+.bar, .panel, .shots {
   --bg: rgba(255,255,255,0.97); --fg: #1d1d1f; --line: #c9c9ce; --on: #1e63d6; --onfg: #fff;
   font: 14px system-ui, sans-serif; color: var(--fg); background: var(--bg);
   position: fixed; left: 0; right: 0; z-index: 2147483647;
 }
 @media (prefers-color-scheme: dark) {
-  .bar, .panel { --bg: rgba(32,33,36,0.97); --fg: #f1f1f3; --line: #55565c; --on: #7aa7ff; --onfg: #101114; }
+  .bar, .panel, .shots { --bg: rgba(32,33,36,0.97); --fg: #f1f1f3; --line: #55565c; --on: #7aa7ff; --onfg: #101114; }
 }
 .bar { bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding: 6px 8px; border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0,0,0,.2); }
@@ -83,7 +84,10 @@ const STYLE = `
 .panel { bottom: 58px; left: 8px; right: 8px; max-width: 460px; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.3);
   display: grid; gap: 8px; }
-.panel[hidden], .bar [hidden] { display: none; }
+.shots { bottom: 58px; left: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.3); display: grid; gap: 6px; right: auto; }
+.shots button { padding: 0 14px; font-size: 14px; text-align: left; }
+.panel[hidden], .shots[hidden], .bar [hidden] { display: none; }
 svg { display: block; margin: auto; pointer-events: none; }
 button { min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px;
   background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
@@ -129,6 +133,8 @@ function make<K extends keyof HTMLElementTagNameMap>(
 export class Bar {
   private readonly bar: HTMLElement;
   private readonly panel: HTMLElement;
+  private readonly shotMenu: HTMLElement;
+  private readonly shotBtn: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private readonly swatches = new Map<string, HTMLButtonElement>();
   private readonly custom: HTMLInputElement;
@@ -171,6 +177,7 @@ export class Bar {
       const b = make(d, 'button', { type: 'button', title: label, 'aria-label': label });
       if (glyph) b.append(icon(d, glyph));
       b.addEventListener('click', () => {
+        if (glyph !== 'camera') this.closeShotMenu();
         onClick();
         if (hint !== false) this.toast(typeof hint === 'function' ? hint() : (hint ?? label));
       });
@@ -247,13 +254,40 @@ export class Bar {
       false,
     );
     this.deleteBtn.hidden = true;
-    const shotBtn = button(
-      t('action_shot_visible'),
+    this.shotBtn = button(
+      t('action_shot'),
       'camera',
       () => {
-        actions.screenshot();
+        this.closePanel(true);
+        this.shotMenu.hidden = !this.shotMenu.hidden;
+        this.shotBtn.setAttribute('aria-expanded', String(!this.shotMenu.hidden));
       },
       false,
+    );
+    this.shotBtn.setAttribute('aria-haspopup', 'menu');
+    this.shotBtn.setAttribute('aria-expanded', 'false');
+    this.shotMenu = make(d, 'div', { class: 'shots', role: 'menu', hidden: '' });
+    for (const kind of ['visible', 'full'] as const) {
+      const item = make(
+        d,
+        'button',
+        { type: 'button', role: 'menuitem' },
+        t(`action_shot_${kind}`),
+      );
+      item.addEventListener('click', () => {
+        this.closeShotMenu();
+        actions.screenshot(kind);
+      });
+      this.shotMenu.append(item);
+    }
+    // A press anywhere else (the page, another button) closes the menu.
+    d.addEventListener(
+      'pointerdown',
+      (event) => {
+        const path = event.composedPath();
+        if (!path.includes(this.shotMenu) && !path.includes(this.shotBtn)) this.closeShotMenu();
+      },
+      true,
     );
     this.pauseBtn = button(
       t('action_pause'),
@@ -306,7 +340,7 @@ export class Bar {
       this.deleteBtn,
       clearBtn,
       this.pauseBtn,
-      shotBtn,
+      this.shotBtn,
       this.settingsBtn,
     );
     this.toolsAndMore.push(tools, colors, actionGroup, this.penNote);
@@ -387,7 +421,7 @@ export class Bar {
     this.panel.append(this.forgetBtn);
 
     applyStyle(root, d, STYLE);
-    root.append(this.panel, this.bar, this.toastBox, this.diagPanel);
+    root.append(this.panel, this.shotMenu, this.bar, this.toastBox, this.diagPanel);
   }
 
   private settingsSnapshot: Settings | null = null;
@@ -451,7 +485,7 @@ export class Bar {
     const label = t(value ? 'action_expand' : 'action_minimize');
     this.minBtn.title = label;
     this.minBtn.setAttribute('aria-label', label);
-    if (value) this.panel.hidden = true;
+    if (value) this.closePanel();
   }
 
   /** Shows the pen diagnostics text (empty hides the panel). */
@@ -460,12 +494,23 @@ export class Bar {
     this.diagPanel.hidden = text === '';
   }
 
-  /** Closes the settings panel; returns true when it was open (so Escape can use it). */
-  closePanel(): boolean {
+  private closeShotMenu(): boolean {
+    const wasOpen = !this.shotMenu.hidden;
+    this.shotMenu.hidden = true;
+    this.shotBtn.setAttribute('aria-expanded', 'false');
+    return wasOpen;
+  }
+
+  /**
+   * Closes the settings panel and the capture menu; returns true when one was open (so Escape can
+   * use it). `keepMenu` leaves the capture menu alone.
+   */
+  closePanel(keepMenu = false): boolean {
+    const menuWasOpen = !keepMenu && this.closeShotMenu();
     const wasOpen = !this.panel.hidden;
     this.panel.hidden = true;
     this.settingsBtn.setAttribute('aria-pressed', 'false');
-    return wasOpen;
+    return wasOpen || menuWasOpen;
   }
 
   /** Brings every control in line with the settings and the runtime state. */

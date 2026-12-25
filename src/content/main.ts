@@ -9,6 +9,7 @@ import {
   isShowRestoredMessage,
   isToggleMessage,
   type CaptureResponse,
+  type PlatformResponse,
   type ToggleResponse,
 } from '../shared/messages';
 import { PageRepository } from '../storage/repository';
@@ -27,6 +28,10 @@ if (globalThis.__rabiscador === undefined) {
     browserSettingsStore,
     (message) => browser.runtime.sendMessage(message) as Promise<CaptureResponse>,
     new PageRepository(browser.storage.local),
+    () =>
+      browser.runtime
+        .sendMessage({ type: 'platform' })
+        .then((response) => (response as PlatformResponse).android),
   );
   overlay.onActiveChange = (active) => {
     void browser.runtime.sendMessage({ type: 'active-changed', active }).catch(() => undefined);

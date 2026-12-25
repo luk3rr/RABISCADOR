@@ -12,7 +12,8 @@ Rabiscador collects nothing and sends nothing.
   Uninstalling removes everything.
 - **Permissions** (each one, and why):
   - `activeTab`: lets the extension act on the tab where you press the toolbar button (inject the
-    bar, and take the screenshot of the visible area). Nothing is read from other tabs.
+    bar, and take screenshots of that tab: the visible area or the whole page, only when you ask; the image is saved
+    to your device and goes nowhere else). Nothing is read from other tabs.
   - `scripting`: `scripting.executeScript` puts the drawing layer in that tab; and, only if you
     allow the optional permission below, `registerContentScripts` registers one small script (see
     below).

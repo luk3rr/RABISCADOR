@@ -104,6 +104,9 @@
   "action_delete": {
     "message": "Delete selected shape"
   },
+  "action_shot": {
+    "message": "Capture the screen"
+  },
   "action_shot_visible": {
     "message": "Screenshot of the visible area"
   },
@@ -117,7 +120,7 @@
     "message": "Saved $1"
   },
   "shot_truncated": {
-    "message": "Saved $1 (the page is very tall, so only its top part is included)"
+    "message": "Saved $1 (the page is too long, so only its beginning is included)"
   },
   "shot_fallback": {
     "message": "Saved $1 (the whole page cannot be captured here, so this is the visible area)"
@@ -226,5 +229,11 @@
   },
   "hint_eraser_off": {
     "message": "Eraser off: back to the previous tool"
+  },
+  "shot_parts": {
+    "message": "Saved the whole page in $1 images"
+  },
+  "shot_boxed": {
+    "message": "Saved $1 (this site scrolls inside a box, so only what the box shows is in it)"
   }
 }

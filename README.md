@@ -24,7 +24,8 @@ rolam junto com o texto, com caixas roláveis e com quadros da mesma origem, em 
 - **Personalizar** cor, espessura e brilho na barra; a tinta pode ser temporária (some sozinha) ou permanente.
 - **Usar a S Pen:** no modo "só caneta" o dedo rola a página e a caneta desenha. O modo "Automático" passa a só
   caneta ao detectar uma caneta.
-- **Capturar** a área visível com os desenhos por cima, em PNG.
+- **Capturar** a área visível ou a **página inteira**, com os desenhos por cima, em PNG. No computador, uma página
+  muito longa sai em várias imagens; no Android, sai em uma só, reduzida o quanto for preciso.
 - **Recarregar sem perder o lugar:** a barra volta sozinha em qualquer página do mesmo site, e com "Salvar esta
   página" ligado o desenho volta junto.
 

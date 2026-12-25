@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Filename: long.html
+     Created on: December 25, 2026
+     Author: Lucas Araújo <araujolucas@dcc.ufmg.br> -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rabiscador long page</title>
+    <style>
+      body {
+        margin: 0;
+        font: 16px sans-serif;
+      }
+      header {
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 60px;
+        background: #0066cc;
+      }
+      section {
+        height: 600px;
+        border-bottom: 4px solid #000;
+        box-sizing: border-box;
+      }
+      section.seen {
+        background: #ffdd00;
+      }
+    </style>
+  </head>
+  <body>
+    <header></header>
+    <script>
+      // ?sections=N sets the length. Odd sections are painted only once they have been on screen.
+      const count = Number(new URLSearchParams(location.search).get('sections') || 1);
+      const seen = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) e.target.classList.add('seen');
+      });
+      for (let i = 0; i < count; i++) {
+        const section = document.createElement('section');
+        section.textContent = `section ${i}`;
+        document.body.append(section);
+        if (i % 2) seen.observe(section);
+      }
+    </script>
+  </body>
+</html>

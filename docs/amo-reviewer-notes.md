@@ -31,7 +31,8 @@ declared as none (`data_collection_permissions.required: ["none"]`).
 ## Permissions
 
 - `activeTab` + `scripting`: inject `content.js` into the tab where the user presses the button, and
-  take the screenshot of the visible area (`tabs.captureVisibleTab`).
+  take screenshots (`tabs.captureVisibleTab`; for the whole page with its `rect` option, so no host
+  permission is needed). `runtime.getPlatformInfo` tells whether this is Android (one file per capture there).
 - `storage`: settings and optional saved drawings (`storage.local`); `storage.session` keeps which
   tabs had the bar on, in memory only.
 - Optional `<all_urls>` (`optional_host_permissions`): requested once on the first button press, and

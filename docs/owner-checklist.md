@@ -31,7 +31,9 @@ Device: ______________ Firefox: ______________ Date: ______________
 
 ## Screenshot and saving
 
-- [ ] The camera button saves a PNG of the visible area.
+- [ ] The camera button offers "visible area" and "whole page"; each saves a PNG.
+- [ ] Whole page on a long real site (tablet on "desktop site" and not): the whole page is in one image, drawings in
+      place, headers once, images loaded, text still readable; the scroll returns to where it was.
 - [ ] Reload the page: the bar and the drawing mode return by themselves (the all-sites permission is
       asked once, on the first toolbar tap). With "Save this page" on, the drawing comes back too.
 - [ ] Tap a shape in Select mode: a blue dot with arrows appears at its centre; drag from it to move.

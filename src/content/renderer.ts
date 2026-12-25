@@ -85,12 +85,12 @@ export class Renderer {
 
   /**
    * Paints every item in page coordinates onto `ctx` (a canvas covering the whole document, at
-   * `ratio` device pixels per CSS pixel), for full-page screenshots.
+   * `ratio` device pixels per CSS pixel, starting `top` CSS pixels down), for full-page shots.
    */
-  paintPage(ctx: CanvasRenderingContext2D, ratio: number): void {
+  paintPage(ctx: CanvasRenderingContext2D, ratio: number, top = 0): void {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const sx = this.win.scrollX;
-    const sy = this.win.scrollY;
+    const sy = this.win.scrollY - top;
     for (const key of this.scene.anchorKeys()) {
       const frame = this.frameLookup(anchorFromKey(key));
       if (!frame) continue;
