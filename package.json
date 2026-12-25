@@ -1,6 +1,6 @@
 {
   "name": "rabiscador",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Draw over any web page with a pen, finger or mouse. Firefox extension.",
   "private": true,
   "type": "module",

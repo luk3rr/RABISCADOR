@@ -1,7 +1,11 @@
 # Notes for the AMO reviewer
 
-Rabiscador 0.1.1. TypeScript bundled with esbuild (one `iife` file per entry point, not minified,
+Rabiscador 0.1.2. TypeScript bundled with esbuild (one `iife` file per entry point, not minified,
 no source maps). The files in the package are exactly what `scripts/build.mjs` writes to `dist/`.
+
+## Changes since 0.1.1
+
+The camera button now opens a menu with "visible area" and "whole page". The whole-page capture scrolls the page, captures it with `tabs.captureVisibleTab` and its `rect` option (replacing `tabs.captureTab`), paints the drawings on top and saves PNG files. No new permission.
 
 ## Build from the source zip
 
@@ -9,7 +13,7 @@ Needs Node 22, pnpm 12.18 (`corepack enable` or `npm i -g pnpm@12.18.0`) and net
 npm registry for the dev dependencies (frozen lockfile).
 
 ```sh
-unzip rabiscador-0.1.1-source.zip && cd rabiscador-0.1.1
+unzip rabiscador-0.1.2-source.zip && cd rabiscador-0.1.2
 pnpm install --frozen-lockfile
 node scripts/build.mjs        # writes dist/ (the extension as submitted)
 make package                  # optional: builds dist/, the .xpi in web-ext-artifacts/, and checks it

@@ -21,7 +21,7 @@ The version comes from one place: `package.json`. `scripts/build.mjs` writes it 
 version, change `package.json`, run the three commands above and upload again; AMO refuses a version
 number it has already seen, in any channel.
 
-## 2. Public listing on addons.mozilla.org
+## 2. Public listing on addons.mozilla.org (first submission)
 
 1. Sign in at `https://addons.mozilla.org/developers/` (Firefox Account). Developer Hub >
    "Submit a New Add-on".
@@ -49,6 +49,14 @@ number it has already seen, in any channel.
 What AMO usually asks: categories, license, privacy policy, why each permission is needed, whether
 the code is minified or generated (answer: bundled by esbuild, not minified, source zip provided),
 and the build steps.
+
+### New version of the listed add-on
+
+1. Sign in at `https://addons.mozilla.org/developers/` > "My Add-ons" > Rabiscador > "Manage Status & Versions" (or "Upload New Version" in the side menu) > "Upload a New Version".
+2. Upload `web-ext-artifacts/rabiscador-<version>.xpi` and keep Firefox and Firefox for Android checked.
+3. Source code: **Yes**, upload `web-ext-artifacts/rabiscador-<version>-source.zip`.
+4. Fill in the release notes (per language, text in `docs/store-listing.md`) and the notes to reviewer (`docs/amo-reviewer-notes.md`), then submit the version.
+5. When the description or the privacy policy changed, paste them again in "Edit Product Page" (they are not part of the version).
 
 ## 3. Signed file without listing (self distribution)
 
@@ -81,12 +89,12 @@ the owner's decision and is not set up.
 
 `.github/workflows/release.yml` runs on a `vX.Y.Z` tag: it checks the tag against `package.json`,
 runs `make check` and `make package`, and attaches the `.xpi` and the source zip to a GitHub
-release. Suggested order: submit to AMO first, then tag `v0.1.1` so the GitHub files are the ones that
+release. Suggested order: submit to AMO first, then tag `v<version>` so the GitHub files are the ones that
 went to AMO (the build is not bit-for-bit reproducible because the `.xpi` archive keeps file times,
 but the contents are identical for the same commit).
 
 ```sh
-git tag -s v0.1.1 -m "v0.1.1" && git push origin v0.1.1
+git tag -s v<version> -m "v<version>" && git push origin v<version>
 ```
 
 ## 5. Before and after the first release
