@@ -20,5 +20,5 @@
 - Versão escolhida pelo dono: 0.1.2.
 - [x] Bump, notas de versão, texto da loja e notas do revisor
 - [x] Verificação e pacote (.xpi + source.zip): make check, make package e make test-firefox (43 passaram, 1 pulado)
-- [ ] Envio à AMO (dono)
-- [ ] Tag assinada v0.1.2 e release no GitHub
+- [x] Envio à AMO (dono, confirmado em 2026-12-25)
+- [x] Tag assinada v0.1.2 e release no GitHub

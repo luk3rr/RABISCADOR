@@ -23,7 +23,7 @@ Prioridade em MoSCoW. Situação: `Aberto`, `Em intent` (com a pasta) ou `Feito`
 | BL-15 | Pacote `.xpi` reprodutível bit a bit (datas fixas no zip) para o hash bater entre o build local e o da CI/AMO | 261212-first-release, D1 | Could | Aberto | Hoje só o conteúdo é idêntico |
 | BL-16 | Instalar o `.xpi` assinado não listado no Firefox para Android (coleção própria ou Nightly) e documentar | 261212-first-release | Could | Aberto | Não verificado |
 | BL-17 | Captura da página inteira: expandir caixas com rolagem própria | 261225-full-page-capture, D4 | Could | Aberto | Hoje saem como aparecem, com aviso |
-| BL-18 | Publicar a versão com a captura de página inteira (versão nova, AMO, tag) | 261225-full-page-capture | Should | Em andamento | 0.1.2 preparada; falta o envio à AMO (dono) e a tag |
+| BL-18 | Publicar a versão com a captura de página inteira (versão nova, AMO, tag) | 261225-full-page-capture | Should | Feito | 0.1.2 enviada à AMO e release v0.1.2 no GitHub |
 | BL-19 | No Android, salvar páginas muito longas em partes com um toque por parte, sem perder nitidez | 261225-full-page-capture, R1 | Could | Aberto | Hoje é uma imagem reduzida (D5) |
 
 ## Como usar
